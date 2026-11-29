@@ -2,14 +2,24 @@
 
 Each task is a small slice I can check in about 2 minutes. Each one is test-first: write the failing test, then the code, then all tests green locally and in CI. One PR per task. Claude writes the code and I review it with the checklist.
 
-## T1 · Data
-Download the 唐诗 **and 宋诗** (mixed, no era tags: decided 11-28), convert traditional → simplified characters (OpenCC), and keep only regular poems: every line has 5 or 7 characters, and there are 4 lines (绝句) or 8 lines (律诗). Write one poem per line to `data/tang.txt` and print the counts. Also set up the project: venv, `requirements.txt`, pytest, GitHub Actions CI.
-- **Dedup + quality flag (measured 11-28):** 唐诗三百首 has 320 poems and 千家诗 has 226 (141 唐, 82 宋, 2 明). They share **31**: 16 exact matches + 15 near-duplicates (variant characters like 牀/床 in 静夜思, or edition differences like 「君家在何處」 vs 「君家何處住」). That leaves ~515 unique curated poems. The curated poems are also **already inside** 全唐诗/宋诗, so don't add them as extra copies. Instead, match each one to the full set and set `curated=True` (→ higher sampling weight in v1.5). Matching = normalize (simplified, strip punctuation, unify variant characters), then exact match, then fuzzy match (similarity > 0.8). Run the same dedup inside the full set too (the same poem can be listed under two poets).
-- **Tests:** a known poem (静夜思) survives cleaning unchanged · the 牀/床 version of 静夜思 matches the curated copy · no poem appears twice in `data/` · an irregular poem is dropped · no empty lines
-- **Review:** How many poems survive the filter, what share are 唐 vs 宋, and 五言 vs 七言? Do 3 random poems look right?
-- **Open question:** simplified or traditional? (Default: simplified.)
-- **Data size (from the dataset README):** 55k 唐诗 + 260k 宋诗 (same 绝句/律诗 forms), 21k 宋词. Tiny Shakespeare is 1.1M characters; this set is many times that. 宋词 is the smallest and hardest (irregular line lengths per 词牌), so it waits.
-- **Why no era tag:** I just want good classical poems, not "Tang vs. Song". Trade-off: 宋诗 is ~5× bigger, so the style will lean Song. If I later want a Tang flavor, add a `<唐>`/`<宋>` tag then (or rebalance).
+## T1 · Data (pipeline agreed 11-28)
+Five steps, each a small script with its own tests, each writing a JSONL file to `data/` so I can inspect the result between steps:
+
+1. **Slim:** read `poet.tang.*` + `poet.song.*`, keep only `title`, `author`, `dynasty`, `lines` (`author` is kept for the poet tag in v3 and for spotting the same poem listed under two poets). Drop `id` and everything else. → `01_slim.jsonl`
+2. **Simplify:** traditional → simplified with OpenCC (a plain library, no LLM). It goes before dedup so variant versions (牀/床) look the same. → `02_simplified.jsonl`
+3. **Clean + filter form:** strip punctuation and bracketed notes, drop poems with missing-character marks (□), keep only 5- or 7-character lines × 4 or 8 lines. This also shrinks the data before dedup. → `03_regular.jsonl`
+4. **Dedup:**
+   - *Exact:* same text after cleaning → keep one (hash lookup, instant).
+   - *Near (≥ 80% similar):* comparing every pair (~10¹⁰) is too slow, so only compare **candidate pairs: poems that share at least one identical line** (build an index line → poems). Skip lines that appear in very many poems (stock phrases) so groups stay small. Then similarity = `difflib` ratio on the full text; ≥ 0.8 = duplicate, keep one.
+   - Print 20 removed pairs around 0.75–0.9 to check the threshold by eye.
+   → `04_dedup.jsonl`
+5. **Tag:** match 唐诗三百首 (`全唐诗/唐诗三百首.json`) + 千家诗 (`蒙学/qianjiashi.json`) against the deduped set with **the same matcher as step 4** (simplify → clean → exact, then near) and set `curated: true`. Report how many of the ~515 were found. → `data/poems.jsonl` (final)
+
+Also: venv, `requirements.txt` (opencc), pytest, GitHub Actions CI.
+- **Tests:** 静夜思 survives all steps unchanged · 牀/床 versions of 静夜思 become one poem · 乾坤 stays 乾坤 after simplifying · an irregular poem is dropped · a near-duplicate pair is merged, two different poems sharing one line are not · no poem appears twice in the final file
+- **Review:** counts after each step (how much does each step remove?) · 唐 vs 宋 share · 五言 vs 七言 share · do the removed near-duplicate pairs really look like the same poem? · how many curated poems were found?
+- **Data size (from the dataset README):** 57.6k 唐诗 + 254k 宋诗 raw (counted: 3.07M + 13.15M characters). 宋词 (21k) is downloaded but waits.
+- **Why no era tag:** I just want good classical poems, not "Tang vs. Song". Trade-off: 宋诗 is ~4× bigger, so the style will lean Song. If I later want a Tang flavor, add a `<唐>`/`<宋>` tag then (or rebalance).
 
 ## T2 · Tokenizer
 Character-level encode/decode, plus special tokens for poem start and end. Report the vocabulary size and how many characters appear only once.
