@@ -7,7 +7,13 @@ Five steps, each a small script with its own tests, each writing a JSONL file to
 
 1. **Slim:** read `poet.tang.*` + `poet.song.*`, keep only `title`, `author`, `dynasty`, `lines` (`author` is kept for the poet tag in v3 and for spotting the same poem listed under two poets). Drop `id` and everything else. → `01_slim.jsonl`
 2. **Simplify:** traditional → simplified with OpenCC (a plain library, no LLM). It goes before dedup so variant versions (牀/床) look the same. → `02_simplified.jsonl`
-3. **Clean + filter form:** strip punctuation and bracketed notes, drop poems with missing-character marks (□), keep only 5- or 7-character lines × 4 or 8 lines. This also shrinks the data before dedup. → `03_regular.jsonl`
+3. **Clean + filter form** (rules from real examples, 11-28):
+   - *Clean:* remove **variant-reading notes** `（一作「東風細雨」）`, both bracket and content (keep the main text) · `[爽]` = a character the editors filled in: keep the character, drop the brackets · drop poems with **missing-character marks** `□` / `○` or stray digits · strip quote and title marks `「」『』《》`.
+   - *Split into lines* at `，。！？；：、`.
+   - *Form filter:* keep the poem only if **every line has the same length, 5 or 7, and there are 4 or 8 lines** (绝句 / 律诗). This drops 2-line fragments, 6/12/16-line poems (排律, 古体), and mixed line lengths.
+   - Count "Chinese character" as all CJK blocks, not just the basic one (rare characters like 䍦 live in Extension A).
+   - A rough pass on the raw data keeps ~67% of 唐诗 and ~75% of 宋诗 (≈ 230k poems); the real script will report exact numbers and print 5 examples of each drop reason.
+   → `03_regular.jsonl`
 4. **Dedup:**
    - *Exact:* same text after cleaning → keep one (hash lookup, instant).
    - *Near (≥ 80% similar):* comparing every pair (~10¹⁰) is too slow, so only compare **candidate pairs: poems that share at least one identical line** (build an index line → poems). Skip lines that appear in very many poems (stock phrases) so groups stay small. Then similarity = `difflib` ratio on the full text; ≥ 0.8 = duplicate, keep one.
