@@ -5,3 +5,6 @@ __pycache__/
 data/raw/
 checkpoints/
 *.pt
+data/processed/
+data/poems.jsonl
+data/report.md
