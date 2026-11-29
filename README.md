@@ -65,6 +65,11 @@ One character = one token (`tokenizer.py`). Each poem becomes one line of traini
 ```
 Step-0 loss 9.27 vs. the expected ln(9,813) = 9.19.
 
+### Notebooks (reading the code)
+`notebooks/` = playgrounds that **import** the real `.py` code and only read `data/` (no preprocessing).
+Setup once: `.venv/bin/pip install -r requirements-dev.txt`, then open a notebook in VS Code and pick the `.venv` kernel.
+- `01_tokenizer.ipynb`: `poem_to_text`, `from_texts` unpacked step by step, `stoi`, encode/decode, vocab stats
+
 ### Training on the school GPU (Northeastern Explorer)
 ```bash
 ssh explorer                                   # ~/.ssh/config: login.explorer.northeastern.edu
