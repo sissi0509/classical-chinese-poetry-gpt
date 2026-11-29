@@ -8,3 +8,4 @@ checkpoints/
 data/processed/
 data/poems.jsonl
 data/report.md
+data/vocab.json
