@@ -78,18 +78,23 @@ Pretrain on everything (form + language), then **fine-tune on the best poems** (
 
 ## Change list from reading the code (started 11-29)
 Collected while reading model.py / train.py. **One change per run**, compared with the baseline (val 4.2241, `checkpoints/baseline-gpu/`), so each result means something.
-**Decided by her:** bias off, padding, titles. **Everything else = Claude's suggestions, not decided yet.**
-- [ ] **Bias off in both attention Linears** (her pick): `c_proj` gets `bias=False` like `c_attn` (now inconsistent).
-- [ ] **Scaled init** for `c_proj` + the MLP's last Linear: std 0.02 / √(2·n_layer) (nanoGPT), since each Block adds 2 outputs to the residual.
-- [ ] **Learning rate:** warmup + cosine decay (Reproduce GPT-2).
-- [ ] **Gradient clipping** at 1.0.
-- [ ] **Weight decay** only on matrices, not on LayerNorm / biases.
-- [ ] *Suggestion:* **dropout 0.3?** (the train/val gap grows: 0.03 → 0.13 by step 5000; 18M params vs 8.4M tokens).
-- [ ] **Weight tying** (saves 3.77M params = 21%).
-- [ ] **Top-k sampling** in `generate` (Yuefu uses it).
+
+**To do (her decisions):**
+- [ ] **Bias off in both attention Linears:** `c_proj` gets `bias=False` like `c_attn` (now inconsistent).
 - [ ] **v2a · Padding:** one poem per row, pad to 65 with `<PAD>`, loss ignores pads (~29% wasted compute).
 - [ ] **v2b · Titles:** `<T>title</T>poem\n`, titles cut at 16 chars (90% fit), strip `其N`; compare loss on the **body only**.
-- [ ] **v2c · Form tag** (Yuefu: form + theme + body).
+
+**Keep in mind: use only when the matching problem shows up** (her rule, 11-29: no fix without a symptom; each is a trade-off worth explaining in interviews)
+| Tool | Symptom that would call for it | Trade-off |
+|---|---|---|
+| Dropout 0.3 | train/val gap keeps growing (now 0.03 → 0.13) | less overfitting vs. slower learning |
+| Weight decay (matrices only) | overfitting; weights growing large | simpler model vs. underfitting if too strong |
+| LR warmup + cosine decay | early loss unstable / late loss plateaus | better final loss vs. 2 more hyperparameters |
+| Gradient clipping (1.0) | sudden loss spikes | stability vs. slightly slower progress |
+| Weight tying | too many params for the data (vocab tables = 42% of 18.2M) | −21% params vs. input and output forced to share one table |
+| Scaled init for residual layers | unstable start in deeper models | matters more past ~12 layers |
+| Top-k sampling | samples with odd rare characters | fewer weird picks vs. less variety |
+| v2c · Form tag | want to choose 五绝/七律 on demand | control vs. one more field (Yuefu does it) |
 
 ## After v1
 v2 title conditioning + 藏头诗 → v3 poet tags + LLM keyword front end → KV cache → Qwen LoRA comparison → DPO with a code-checked reward. Karpathy's "State of GPT" before the DPO/RL stage, "Reproduce GPT-2" before moving to GPUs.
