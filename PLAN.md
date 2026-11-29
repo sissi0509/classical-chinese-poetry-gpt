@@ -97,7 +97,7 @@ Collected while reading model.py / train.py. **One change per run**, compared wi
 | v2c · Form tag | want to choose 五绝/七律 on demand | control vs. one more field (Yuefu does it) |
 
 ## Experiment results
-All runs and results live in **[EXPERIMENTS.md](EXPERIMENTS.md)** (summary table, loss curves, notes per run).
+All runs and results live in **[checkpoints/EXPERIMENTS.md](checkpoints/EXPERIMENTS.md)** (summary table, loss curves, notes per run).
 
 ## After v1
 v2 title conditioning + 藏头诗 → v3 poet tags + LLM keyword front end → KV cache → Qwen LoRA comparison → DPO with a code-checked reward. Karpathy's "State of GPT" before the DPO/RL stage, "Reproduce GPT-2" before moving to GPUs.
