@@ -12,18 +12,23 @@ Each run has a folder next to this file: `<name>/log.csv` + `samples.txt` (on Gi
 | 1 | baseline | first run (Mac) | 18.23M | 5,000 | 4.2244 | 68 | 0.130 | M3 Mac, 1.47 s/step | works: correct form, some rhyme |
 | 2 | **baseline-gpu** | same, school GPU | 18.23M | 5,000 | **4.2241** | 68 | 0.131 | V100, 0.085 s/step | **reference**; matches the Mac run |
 | 3 | tied | `--tie-weights` | 14.46M | 5,000 | 4.2595 | 71 | 0.110 | T4, 0.268 s/step | less overfitting, but slower learning → keep off |
-| 4 | long10k | `--max-iters 10000` | 18.23M | 10,000 | *running* | | | | does more training help? |
+| 4 | **long10k** | `--max-iters 10000` | 18.23M | 10,000 | **4.0726** | **59** | 0.220 | T4, 0.267 s/step | **more training helps** (−0.15); still improving at 10k; gap growing |
 
 ## Loss curves (train / val)
 
-| Step | baseline-gpu | tied |
-|---|---|---|
-| 0 | 9.274 / 9.275 | 9.273 / 9.273 |
-| 1000 | 5.037 / 5.065 | 5.158 / 5.178 |
-| 2000 | 4.593 / 4.645 | 4.679 / 4.717 |
-| 3000 | 4.348 / 4.424 | 4.454 / 4.517 |
-| 4000 | 4.200 / 4.297 | 4.297 / 4.377 |
-| 5000 | 4.093 / 4.224 | 4.149 / 4.260 |
+| Step | baseline-gpu | tied | long10k |
+|---|---|---|---|
+| 0 | 9.274 / 9.275 | 9.273 / 9.273 | 9.274 / 9.275 |
+| 1000 | 5.037 / 5.065 | 5.158 / 5.178 | 5.046 / 5.073 |
+| 2000 | 4.593 / 4.645 | 4.679 / 4.717 | 4.604 / 4.654 |
+| 3000 | 4.348 / 4.424 | 4.454 / 4.517 | 4.343 / 4.417 |
+| 4000 | 4.200 / 4.297 | 4.297 / 4.377 | 4.197 / 4.293 |
+| 5000 | 4.093 / 4.224 | 4.149 / 4.260 | 4.093 / 4.222 |
+| 6000 | | | 4.035 / 4.175 |
+| 7000 | | | 3.977 / 4.140 |
+| 8000 | | | 3.928 / 4.117 |
+| 9000 | | | 3.895 / 4.094 |
+| 10000 | | | 3.853 / 4.073 |
 
 ## Run notes
 
@@ -45,6 +50,10 @@ Each run has a folder next to this file: `<name>/log.csv` + `samples.txt` (on Gi
 - > 武夷仅尔马中干，安得他乡年少寒。谩喜相逢方落屣，何须羁旅恨乘鞍。
 
 ### 4 · long10k (11-29)
-`ARGS="--name long10k --max-iters 10000"` · job 12238866
+`ARGS="--name long10k --max-iters 10000"` · 45 min (T4) · job 12238866
 - Question: val was still falling at 5,000 steps. Does it keep improving, or does overfitting take over?
-- Predictions: Claude: val ≈ 4.10–4.15, gap > 0.2.
+- Prediction (Claude): val ≈ 4.10–4.15, gap > 0.2. Actual: val **4.0726** (better than predicted), gap **0.220** (as predicted).
+- First 5,000 steps nearly match the reference (same seed; T4 vs. V100 gives tiny numeric differences, e.g. val 5.073 vs. 5.065 at step 1000; 4.222 vs. 4.224 at 5000). Best checkpoint = the last step, so val is **still falling**, just slower: −0.047/1k steps at 5–6k, −0.021/1k at 9–10k.
+- The gap keeps growing (0.13 → 0.22): the model is starting to memorize, but val still improves, so memorizing hasn't hurt yet.
+- Meaning for model size: val still improving + gap growing → a **bigger** model would likely overfit faster. Longer training (maybe with more dropout) looks like the better next lever.
+- > 窄染深青有异花，不容人换蘂珠葩。芦花两岸临溪岸，晚泊人家不要家。
