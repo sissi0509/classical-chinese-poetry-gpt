@@ -70,7 +70,8 @@ def main(keep_steps=False):
                f"- 03 regular (cleaned + form-filtered): {counts(regular)}",
                f"- 04 deduped: {counts(kept)}  (removed {len(removed):,}: "
                f"{sum(r['similarity'] == 1.0 for r in removed):,} exact, "
-               f"{sum(r['similarity'] < 1.0 for r in removed):,} near)",
+               f"{sum(r['similarity'] < 1.0 for r in removed):,} near, of which "
+               f"{sum(r['similarity'] < 0.8 for r in removed):,} same-author at 70–80%)",
                f"- final: {counts(final)}, curated {sum(p['curated'] for p in final):,} "
                f"(from {len(anthology)} Tang/Song anthology entries; the two books overlap, "
                f"and irregular poems like 古体 are filtered out)",
@@ -89,6 +90,11 @@ def main(keep_steps=False):
     near = [r for r in removed if r["similarity"] < 1.0]
     report += ["## Near-duplicates removed in step 4 (20 random, lowest similarity first)", ""]
     for r in sorted(random.sample(near, min(20, len(near))), key=lambda r: r["similarity"]):
+        report += [f"- **{r['similarity']}**", f"  - kept:    {show(r['kept'])}", f"  - removed: {show(r['poem'])}"]
+
+    same_author = [r for r in removed if r["similarity"] < 0.8]
+    report += ["", f"## Same-author pairs removed at 70–80% similarity: {len(same_author):,} (15 random)", ""]
+    for r in sorted(random.sample(same_author, min(15, len(same_author))), key=lambda r: r["similarity"]):
         report += [f"- **{r['similarity']}**", f"  - kept:    {show(r['kept'])}", f"  - removed: {show(r['poem'])}"]
 
     REPORT.write_text("\n".join(report) + "\n", encoding="utf-8")
