@@ -1,1 +1,2 @@
 ipykernel==7.4.0   # notebooks/ in VS Code (laptop only; not needed for training)
+matplotlib==3.11.2   # notebook charts
