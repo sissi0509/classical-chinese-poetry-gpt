@@ -51,12 +51,13 @@ def load_split(split_dir=SPLIT_DIR):
     split_dir = Path(split_dir)
     if not (split_dir / "train.jsonl").exists():
         raise FileNotFoundError(f"no split files in {split_dir}/ - run: .venv/bin/python prepare_data.py")
-    return tuple([json.loads(line) for line in open(split_dir / f"{name}.jsonl", encoding="utf-8")]
+    # .jsonl = one whole poem (as JSON) per row of the file; a poem's verses are in poem["lines"]
+    return tuple([json.loads(row) for row in open(split_dir / f"{name}.jsonl", encoding="utf-8")]
                  for name in PARTS)
 
 
 def main():
-    poems = [json.loads(line) for line in open("data/poems.jsonl", encoding="utf-8")]
+    poems = [json.loads(row) for row in open("data/poems.jsonl", encoding="utf-8")]
     parts = stratified_split(poems, seed=0)
     save_split(*parts)
     for name, part in zip(PARTS, parts):
