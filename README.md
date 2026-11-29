@@ -12,7 +12,7 @@ It grows out of [build-gpt](https://github.com/sissi0509/build-gpt), my code-alo
 ## Roadmap
 | Version | What it does | Status |
 |---|---|---|
-| v1 | Writes 绝句 / 律诗 (no prompt) + a form checker that scores line length, line count, rhyme | planned |
+| v1 | Writes 绝句 / 律诗 (no prompt) + a form checker that scores line length, line count, rhyme | data ready (T1) |
 | v2 | Writes on a classical subject (`<题>秋月<诗>…`) and 藏头诗 (forced first characters) | — |
 | v3 | Poet style (`<李白>`), and a modern subject turned into classical keywords by a big LLM | — |
 | later | KV cache (measure the speedup) · LoRA fine-tune of a small pretrained model (Qwen) to compare · DPO / RL with a code-checked reward (rhyme, 平仄) | — |
@@ -21,3 +21,21 @@ Details and per-task review checklists: [PLAN.md](PLAN.md).
 
 ## Data
 [chinese-poetry/chinese-poetry](https://github.com/chinese-poetry/chinese-poetry) (MIT license): about 55,000 唐诗 and 260,000 宋诗 in JSON. v1 keeps only regular poems (5 or 7 characters per line, 4 or 8 lines).
+
+## Data pipeline (T1)
+```bash
+python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt
+# download the raw data first: see data/SOURCE.md
+.venv/bin/python -m preprocess.run      # ~20 s → data/poems.jsonl + data/processed/report.md
+.venv/bin/pytest -q
+```
+
+| Step | Script | Poems left |
+|---|---|---|
+| 1 Slim (title, author, dynasty, lines) | `preprocess/slim.py` | 311,855 |
+| 2 Traditional → simplified (OpenCC) | `preprocess/simplify.py` | 311,855 |
+| 3 Clean notes + keep 4/8 lines × 5/7 characters | `preprocess/clean.py` | 231,658 |
+| 4 Dedup: exact, then ≥ 80% similar | `preprocess/dedup.py` | 226,188 |
+| 5 Tag 唐诗三百首 + 千家诗 as `curated` | `preprocess/tag.py` | 226,188 (428 curated) |
+
+Final set: 37,150 唐诗 + 189,038 宋诗. Forms: 七绝 82k, 七律 68k, 五律 60k, 五绝 17k. Generated files are gitignored; rerun the script to rebuild them.
