@@ -12,7 +12,7 @@ It grows out of [build-gpt](https://github.com/sissi0509/build-gpt), my code-alo
 ## Roadmap
 | Version | What it does | Status |
 |---|---|---|
-| v1 | Writes 绝句 / 律诗 (no prompt) + a form checker that scores line length, line count, rhyme | data ready (T1) |
+| v1 | Writes 绝句 / 律诗 (no prompt) + a form checker that scores line length, line count, rhyme | data + tokenizer ready (T1–T2) |
 | v2 | Writes on a classical subject (`<题>秋月<诗>…`) and 藏头诗 (forced first characters) | — |
 | v3 | Poet style (`<李白>`), and a modern subject turned into classical keywords by a big LLM | — |
 | later | KV cache (measure the speedup) · LoRA fine-tune of a small pretrained model (Qwen) to compare · DPO / RL with a code-checked reward (rhyme, 平仄) | — |
@@ -43,3 +43,15 @@ Final set: 37,142 唐诗 + 189,018 宋诗, incl. 5 curated poems the main set la
 {"title": "…", "author": "…", "dynasty": "tang", "lines": ["夫子何为者", "栖栖一代中", "…"], "curated": true}
 ```
 It's 54 MB, so it's gitignored (not on GitHub). Rerun the script to rebuild it.
+
+## Tokenizer (T2)
+One character = one token (`tokenizer.py`). Each poem becomes one line of training text, with `，` after odd lines, `。` after even lines, and `\n` to end the poem:
+```
+床前明月光，疑是地上霜。举头望明月，低头思故乡。
+```
+```bash
+.venv/bin/python tokenizer.py     # → data/vocab.json + stats
+```
+- **Vocab: 9,813** (Tiny Shakespeare: 65) · **10.4M tokens**, about 10× Tiny Shakespeare
+- Top 1,000 characters cover 85% of all tokens, top 3,000 cover 98%
+- 1,358 characters appear only once. Kept for now (v1 = simplest); the model just won't learn them well.
