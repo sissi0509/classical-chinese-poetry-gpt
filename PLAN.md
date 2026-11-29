@@ -76,5 +76,19 @@ Pretrain on everything (form + language), then **fine-tune on the best poems** (
   - Same eval for A and B: form checker + my blind preference + the copy check.
 - **Review:** Do fine-tuned samples read better than v1's (my blind judgment + the form checker)? Did it start copying lines from the 300 (memorization check)?
 
+## Change list from reading the code (started 11-29)
+Collected while reading model.py / train.py. **One change per run**, compared with the baseline (val 4.2241, `checkpoints/baseline-gpu/`), so each result means something.
+- [ ] **Bias off in both attention Linears** (her pick): `c_proj` gets `bias=False` like `c_attn` (now inconsistent).
+- [ ] **Scaled init** for `c_proj` + the MLP's last Linear: std 0.02 / √(2·n_layer) (nanoGPT), since each Block adds 2 outputs to the residual.
+- [ ] **Learning rate:** warmup + cosine decay (Reproduce GPT-2).
+- [ ] **Gradient clipping** at 1.0.
+- [ ] **Weight decay** only on matrices, not on LayerNorm / biases.
+- [ ] **Dropout 0.3** (the train/val gap grows: 0.03 → 0.13 by step 5000; 18M params vs 8.4M tokens).
+- [ ] **Weight tying** (saves 3.77M params = 21%).
+- [ ] **Top-k sampling** in `generate` (Yuefu uses it).
+- [ ] **v2a · Padding:** one poem per row, pad to 65 with `<PAD>`, loss ignores pads (~29% wasted compute).
+- [ ] **v2b · Titles:** `<T>title</T>poem\n`, titles cut at 16 chars (90% fit), strip `其N`; compare loss on the **body only**.
+- [ ] **v2c · Form tag** (Yuefu: form + theme + body).
+
 ## After v1
 v2 title conditioning + 藏头诗 → v3 poet tags + LLM keyword front end → KV cache → Qwen LoRA comparison → DPO with a code-checked reward. Karpathy's "State of GPT" before the DPO/RL stage, "Reproduce GPT-2" before moving to GPUs.
