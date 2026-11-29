@@ -78,12 +78,13 @@ Pretrain on everything (form + language), then **fine-tune on the best poems** (
 
 ## Change list from reading the code (started 11-29)
 Collected while reading model.py / train.py. **One change per run**, compared with the baseline (val 4.2241, `checkpoints/baseline-gpu/`), so each result means something.
+**Decided by her:** bias off, padding, titles. **Everything else = Claude's suggestions, not decided yet.**
 - [ ] **Bias off in both attention Linears** (her pick): `c_proj` gets `bias=False` like `c_attn` (now inconsistent).
 - [ ] **Scaled init** for `c_proj` + the MLP's last Linear: std 0.02 / √(2·n_layer) (nanoGPT), since each Block adds 2 outputs to the residual.
 - [ ] **Learning rate:** warmup + cosine decay (Reproduce GPT-2).
 - [ ] **Gradient clipping** at 1.0.
 - [ ] **Weight decay** only on matrices, not on LayerNorm / biases.
-- [ ] **Dropout 0.3** (the train/val gap grows: 0.03 → 0.13 by step 5000; 18M params vs 8.4M tokens).
+- [ ] *Suggestion:* **dropout 0.3?** (the train/val gap grows: 0.03 → 0.13 by step 5000; 18M params vs 8.4M tokens).
 - [ ] **Weight tying** (saves 3.77M params = 21%).
 - [ ] **Top-k sampling** in `generate` (Yuefu uses it).
 - [ ] **v2a · Padding:** one poem per row, pad to 65 with `<PAD>`, loss ignores pads (~29% wasted compute).
