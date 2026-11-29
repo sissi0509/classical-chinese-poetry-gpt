@@ -4,7 +4,8 @@ Each task is a small slice I can check in about 2 minutes. Each one is test-firs
 
 ## T1 · Data
 Download the 唐诗 **and 宋诗** (mixed, no era tags: decided 11-28), convert traditional → simplified characters (OpenCC), and keep only regular poems: every line has 5 or 7 characters, and there are 4 lines (绝句) or 8 lines (律诗). Write one poem per line to `data/tang.txt` and print the counts. Also set up the project: venv, `requirements.txt`, pytest, GitHub Actions CI.
-- **Tests:** a known poem (静夜思) survives cleaning unchanged · an irregular poem is dropped · no empty lines
+- **Dedup + quality flag (measured 11-28):** 唐诗三百首 has 320 poems and 千家诗 has 226 (141 唐, 82 宋, 2 明). They share **31**: 16 exact matches + 15 near-duplicates (variant characters like 牀/床 in 静夜思, or edition differences like 「君家在何處」 vs 「君家何處住」). That leaves ~515 unique curated poems. The curated poems are also **already inside** 全唐诗/宋诗, so don't add them as extra copies. Instead, match each one to the full set and set `curated=True` (→ higher sampling weight in v1.5). Matching = normalize (simplified, strip punctuation, unify variant characters), then exact match, then fuzzy match (similarity > 0.8). Run the same dedup inside the full set too (the same poem can be listed under two poets).
+- **Tests:** a known poem (静夜思) survives cleaning unchanged · the 牀/床 version of 静夜思 matches the curated copy · no poem appears twice in `data/` · an irregular poem is dropped · no empty lines
 - **Review:** How many poems survive the filter, what share are 唐 vs 宋, and 五言 vs 七言? Do 3 random poems look right?
 - **Open question:** simplified or traditional? (Default: simplified.)
 - **Data size (from the dataset README):** 55k 唐诗 + 260k 宋诗 (same 绝句/律诗 forms), 21k 宋词. Tiny Shakespeare is 1.1M characters; this set is many times that. 宋词 is the smallest and hardest (irregular line lengths per 词牌), so it waits.
