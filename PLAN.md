@@ -81,7 +81,7 @@ Collected while reading model.py / train.py. **One change per run**, compared wi
 
 **To do (her decisions):**
 - [ ] **Bias off in both attention Linears:** `c_proj` gets `bias=False` like `c_attn` (now inconsistent).
-- [ ] **v2a · Padding:** one poem per row, pad to 65 with `<PAD>`, loss ignores pads (~29% wasted compute).
+- [ ] **v2a · Padding:** one poem per row, pad to 65 with `<PAD>`, loss ignores pads (~29% wasted compute). **Plus a start token** (her idea, 11-29): `<BOS>春眠…。\n<PAD>…`, so the first character gets trained and generation starts from `<BOS>`; in v2b `<T>` can be the start token.
 - [ ] **v2b · Titles:** `<T>title</T>poem\n`, titles cut at 16 chars (90% fit), strip `其N`; compare loss on the **body only**.
 
 **Keep in mind: use only when the matching problem shows up** (her rule, 11-29: no fix without a symptom; each is a trade-off worth explaining in interviews)
