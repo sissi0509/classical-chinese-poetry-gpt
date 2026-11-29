@@ -29,5 +29,13 @@ Move the transformer from my build-gpt notebook into `model.py` and `train.py`. 
 Generate 200 poems, score them with the checker, and write the results into the README (form %, my favorite and worst samples, prediction vs. reality).
 - **Review:** What did the model learn first: line length, line count, or rhyme?
 
+## v1.5 · Learn from the best (decided 11-28)
+Pretrain on everything (form + language), then **fine-tune on the best poems** (taste). This is the same pattern big LLMs follow: pretrain on the whole web, then fine-tune on curated data. The best set alone (~500 poems ≈ 30k characters) is far too small for training from scratch, since the model would just memorize it.
+- **Curated, in the dataset already:** 唐诗三百首 (`蒙学/tangshisanbaishou.json`), 千家诗 (`蒙学/qianjiashi.json`, Tang + Song 诗 mixed, like v1). 宋词三百首 for later.
+- **Famous ≠ good:** the dataset's `rank/` folder has search-engine hit counts per poem. That measures fame, so treat it as a middle tier, not "best".
+- **Good but not famous:** an LLM judge (e.g. DeepSeek) scores a sample of poems on a rubric. Watch the bias: a judge may favor poems it has memorized, so test whether it scores famous poems higher just because it recognizes them.
+- Hold out ~50 of the curated poems as a quality reference for evals.
+- **Review:** Do fine-tuned samples read better than v1's (my blind judgment + the form checker)? Did it start copying lines from the 300 (memorization check)?
+
 ## After v1
 v2 title conditioning + 藏头诗 → v3 poet tags + LLM keyword front end → KV cache → Qwen LoRA comparison → DPO with a code-checked reward. Karpathy's "State of GPT" before the DPO/RL stage, "Reproduce GPT-2" before moving to GPUs.
