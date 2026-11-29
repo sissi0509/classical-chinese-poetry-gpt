@@ -26,7 +26,8 @@ Details and per-task review checklists: [PLAN.md](PLAN.md).
 ```bash
 python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt
 # download the raw data first: see data/SOURCE.md
-.venv/bin/python -m preprocess.run      # ~20 s → data/poems.jsonl + data/processed/report.md
+.venv/bin/python -m preprocess.run      # ~20 s → data/poems.jsonl (the training file) + data/report.md
+# add --keep-steps to also save each step's output in data/processed/ (debugging only)
 .venv/bin/pytest -q
 ```
 
@@ -38,4 +39,8 @@ python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt
 | 4 Dedup: exact, then ≥ 80% similar | `preprocess/dedup.py` | 226,188 |
 | 5 Tag 唐诗三百首 + 千家诗 as `curated` | `preprocess/tag.py` | 226,188 (428 curated) |
 
-Final set: 37,150 唐诗 + 189,038 宋诗. Forms: 七绝 82k, 七律 68k, 五律 60k, 五绝 17k. Generated files are gitignored; rerun the script to rebuild them.
+Final set: 37,150 唐诗 + 189,038 宋诗. Forms: 七绝 82k, 七律 68k, 五律 60k, 五绝 17k. **Training file: `data/poems.jsonl`**, one poem per line, every poem has the same five fields:
+```json
+{"title": "…", "author": "…", "dynasty": "tang", "lines": ["夫子何为者", "栖栖一代中", "…"], "curated": true}
+```
+It's 54 MB, so it's gitignored (not on GitHub). Rerun the script to rebuild it.

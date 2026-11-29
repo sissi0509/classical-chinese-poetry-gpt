@@ -1,8 +1,10 @@
 """Run the whole data pipeline: raw JSON -> data/poems.jsonl.
 
-Usage (from the repo root):  .venv/bin/python -m preprocess.run
-Each step writes its own file to data/processed/ so you can inspect it.
+Usage (from the repo root):
+    .venv/bin/python -m preprocess.run               # writes data/poems.jsonl (THE training file) + data/report.md
+    .venv/bin/python -m preprocess.run --keep-steps  # also saves each step's output to data/processed/ for debugging
 """
+import sys
 import json
 import random
 import time
@@ -19,6 +21,7 @@ from preprocess.tag import tag_curated
 RAW = Path("data/raw/chinese-poetry")
 OUT = Path("data/processed")
 FINAL = Path("data/poems.jsonl")
+REPORT = Path("data/report.md")
 
 
 def load_anthologies():
@@ -36,15 +39,19 @@ def show(poem):
     return f"{poem['dynasty']} {poem['author']}《{poem['title']}》 {'，'.join(poem['lines'])[:40]}"
 
 
-def main():
+def main(keep_steps=False):
+    def save(name, rows):
+        if keep_steps:
+            write_jsonl(OUT / name, rows)
+
     t0 = time.time()
     report = ["# Preprocessing report", ""]
 
     slim = list(load_raw(RAW / "全唐诗"))
-    write_jsonl(OUT / "01_slim.jsonl", slim)
+    save("01_slim.jsonl", slim)
 
     simplified = [simplify_poem(p) for p in slim]
-    write_jsonl(OUT / "02_simplified.jsonl", simplified)
+    save("02_simplified.jsonl", simplified)
 
     regular, dropped = [], {}
     for p in simplified:
@@ -53,11 +60,11 @@ def main():
             regular.append(out)
         else:
             dropped.setdefault(reason, []).append(p)
-    write_jsonl(OUT / "03_regular.jsonl", regular)
+    save("03_regular.jsonl", regular)
 
     kept, removed = dedup(regular)
-    write_jsonl(OUT / "04_dedup.jsonl", kept)
-    write_jsonl(OUT / "04_removed_duplicates.jsonl", removed)
+    save("04_dedup.jsonl", kept)
+    save("04_removed_duplicates.jsonl", removed)
 
     anthology = load_anthologies()
     final, found = tag_curated(kept, anthology)
@@ -93,10 +100,10 @@ def main():
     for r in sorted(random.sample(near, min(20, len(near))), key=lambda r: r["similarity"]):
         report += [f"- **{r['similarity']}**", f"  - kept:    {show(r['kept'])}", f"  - removed: {show(r['poem'])}"]
 
-    (OUT / "report.md").write_text("\n".join(report) + "\n", encoding="utf-8")
+    REPORT.write_text("\n".join(report) + "\n", encoding="utf-8")
     print("\n".join(report[:14]))
-    print(f"\nDone in {time.time() - t0:.0f}s. Full report: {OUT / 'report.md'}")
+    print(f"\nDone in {time.time() - t0:.0f}s. Training file: {FINAL}  Report: {REPORT}")
 
 
 if __name__ == "__main__":
-    main()
+    main(keep_steps="--keep-steps" in sys.argv)
