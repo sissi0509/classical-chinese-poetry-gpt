@@ -35,6 +35,11 @@ Pretrain on everything (form + language), then **fine-tune on the best poems** (
 - **Famous ≠ good:** the dataset's `rank/` folder has search-engine hit counts per poem. That measures fame, so treat it as a middle tier, not "best".
 - **Good but not famous:** an LLM judge (e.g. DeepSeek) scores a sample of poems on a rubric. Watch the bias: a judge may favor poems it has memorized, so test whether it scores famous poems higher just because it recognizes them.
 - Hold out ~50 of the curated poems as a quality reference for evals.
+- **Two ways to use the best poems, then compare (her idea: weights):**
+  - **A · Two stages:** pretrain on everything, then fine-tune on the best.
+  - **B · Weighted mix:** one training run where each poem is sampled with a weight (e.g. curated ×5, the rest ×1; later maybe a small boost from the fame rank, like log of hits). GPT-3 did this: high-quality sources like Wikipedia were seen several times per epoch, web text less than once. It needs poem-level sampling instead of the notebook's random text offsets.
+  - Too high a weight → memorization. Check by searching samples for copied lines.
+  - Same eval for A and B: form checker + my blind preference + the copy check.
 - **Review:** Do fine-tuned samples read better than v1's (my blind judgment + the form checker)? Did it start copying lines from the 300 (memorization check)?
 
 ## After v1
