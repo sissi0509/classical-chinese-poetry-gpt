@@ -4,12 +4,12 @@ Raw data lives in `data/raw/` (gitignored: ~144 MB). To re-download it, run this
 
 ```bash
 git clone --depth 1 --filter=blob:none --sparse https://github.com/chinese-poetry/chinese-poetry.git data/raw/chinese-poetry
-git -C data/raw/chinese-poetry sparse-checkout set 全唐诗 蒙学
+git -C data/raw/chinese-poetry sparse-checkout set 全唐诗 蒙学 宋词
 ```
 
 - Repo: [chinese-poetry/chinese-poetry](https://github.com/chinese-poetry/chinese-poetry), MIT license
 - Commit: `b8594f81a89752241442f2ce267d6f66f96704ee` (2026-06-17), downloaded 2026-11-28
-- Folders: `全唐诗/` (despite the name, it holds both Tang and Song 诗) and `蒙学/` (the curated anthologies)
+- Folders: `全唐诗/` (despite the name, it holds both Tang and Song 诗) `蒙学/` (children's primers; we only need 千家诗 from it), and `宋词/` (Song lyrics, simplified, ~21k, kept for later; not in v1)
 
 ## What's inside (counted 2026-11-28, before any cleaning)
 | Set | Files | Poems | Characters | Distinct characters |
@@ -21,4 +21,6 @@ git -C data/raw/chinese-poetry sparse-checkout set 全唐诗 蒙学
 
 Tiny Shakespeare, for comparison: 1.1M characters, 65 distinct.
 
-Each poem: `{"author", "title", "paragraphs": [lines], "id"}`, in **traditional** characters.
+Each poem: `{"author", "title", "paragraphs": [lines], "id"}`, in **traditional** characters. The dataset README warns that automatic traditional→simplified conversion can pick the wrong character for the context.
+
+`全唐诗/唐诗三百首.json` also exists, so 三百首 doesn't need `蒙学/`.
