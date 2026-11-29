@@ -32,10 +32,27 @@ Character-level encode/decode, plus special tokens for poem start and end. Repor
 - **Tests:** `decode(encode(x)) == x` · unknown characters are handled
 - **Review:** How big is the vocab compared with Shakespeare's 65? What should happen to very rare characters?
 
-## T3 · Model + training
-Move the transformer from my build-gpt notebook into `model.py` and `train.py`. Train on the Mac (`mps`) and save a checkpoint plus the loss curve. **Write my prediction first:** what val loss, and what will the samples look like?
-- **Tests:** a forward pass gives the right output shape · loss at step 0 ≈ ln(vocab size)
-- **Review:** Train vs. val loss: is it overfitting? How long did training take?
+## T3 · Model + training (planned 11-28)
+Same structure as *Let's build GPT* (token + position embeddings → N × [LayerNorm → multi-head attention → residual, LayerNorm → MLP → residual] → LayerNorm → linear to vocab), refined with nanoGPT's choices. Files: `model.py`, `train.py`.
+
+**What changes vs. the video (each one comes with a test that proves it):**
+1. **Multi-head as one tensor (nanoGPT).** The video keeps a list of `Head` modules and `torch.cat`s their outputs. nanoGPT uses one `Linear(n_embd, 3·n_embd)` for q, k, v of all heads, reshapes `(B, T, C) → (B, n_head, T, head_size)`, so heads become a batch dimension: one matmul for all heads. Then it reshapes back, which *is* the concatenation. **Test:** copy the weights into a video-style per-head version and check the outputs are equal. Same math, just faster.
+2. **`F.scaled_dot_product_attention(is_causal=True)`** instead of a manual mask + softmax (fused kernel). **Test:** equal to the manual version.
+3. **Weight tying** (`lm_head.weight = wte.weight`), as a flag. With 9,813 characters, each of these matrices is 9,813 × 384 ≈ 3.8M parameters, so tying saves ~20% of the model. **Test:** parameter count drops by exactly vocab × n_embd.
+4. nanoGPT init (normal, std 0.02).
+
+**Training (`train.py`):**
+- Split **by poem**, 90/10, shuffled with a fixed seed, so val poems are never seen in training (splitting the text in the middle could cut a poem in half).
+- Batches: random windows from the concatenated train text, like the video (baseline).
+- Starting config: block_size 128 (an 8-line 七律 is 64 characters), batch 64, 6 layers, 6 heads, n_embd 384, dropout 0.2, AdamW lr 3e-4, `mps`. Time the first 100 steps, then choose max_iters.
+- Saves `checkpoints/` + a loss curve, and prints 10 sample poems at the end.
+- **Write my prediction first:** val loss at step 0 should be ≈ ln(9,813) = 9.19. What will it end at, and what will the samples look like?
+- **Tests:** output shapes · loss at step 0 ≈ 9.19 · the multi-head equivalence test · the tying parameter-count test · train/val share no poem
+- **Review:** train vs val loss (overfitting?) · time per step · do samples have 5/7-character lines and ，。 in the right places?
+
+**Experiments after the baseline** (same seed, same steps, compare val loss + the T4 form checker):
+- **Weight tying:** on vs off.
+- **Curated weighting (my idea, v1.5):** sample poems, with curated ×5, vs plain random windows.
 
 ## T4 · Form checker
 `check(poem)` scores line length, line count, and rhyme (the last characters of the even lines share a rhyme group, using a 平水韵 table).
