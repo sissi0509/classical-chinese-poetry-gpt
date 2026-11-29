@@ -1,6 +1,6 @@
 # gushici-gpt 古诗词 GPT
 
-A small GPT I build from scratch that writes classical Chinese poems. It starts with **唐诗** (Tang poems), and 宋词 may come later (one tag per 词牌).
+A small GPT I build from scratch that writes classical Chinese poems. It starts with **regulated verse (近体诗: 绝句 and 律诗) from the Tang and Song dynasties**, 唐诗 and 宋诗 mixed together. 宋词 may come later (one tag per 词牌).
 
 It grows out of [build-gpt](https://github.com/sissi0509/build-gpt), my code-along of Andrej Karpathy's *Let's build GPT*. I'm using the same transformer here, with one Chinese character per token instead of one English letter.
 
@@ -12,7 +12,7 @@ It grows out of [build-gpt](https://github.com/sissi0509/build-gpt), my code-alo
 ## Roadmap
 | Version | What it does | Status |
 |---|---|---|
-| v1 | Writes Tang-style 绝句 / 律诗 (no prompt) + a form checker that scores line length, line count, rhyme | planned |
+| v1 | Writes 绝句 / 律诗 (no prompt) + a form checker that scores line length, line count, rhyme | planned |
 | v2 | Writes on a classical subject (`<题>秋月<诗>…`) and 藏头诗 (forced first characters) | — |
 | v3 | Poet style (`<李白>`), and a modern subject turned into classical keywords by a big LLM | — |
 | later | KV cache (measure the speedup) · LoRA fine-tune of a small pretrained model (Qwen) to compare · DPO / RL with a code-checked reward (rhyme, 平仄) | — |
@@ -20,4 +20,4 @@ It grows out of [build-gpt](https://github.com/sissi0509/build-gpt), my code-alo
 Details and per-task review checklists: [PLAN.md](PLAN.md).
 
 ## Data
-[chinese-poetry/chinese-poetry](https://github.com/chinese-poetry/chinese-poetry) (MIT license): about 55,000 Tang poems in JSON.
+[chinese-poetry/chinese-poetry](https://github.com/chinese-poetry/chinese-poetry) (MIT license): about 55,000 唐诗 and 260,000 宋诗 in JSON. v1 keeps only regular poems (5 or 7 characters per line, 4 or 8 lines).

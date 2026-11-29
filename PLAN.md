@@ -1,13 +1,14 @@
-# Plan: v1 (unconditional Tang poems)
+# Plan: v1 (unconditional regulated verse: 唐诗 + 宋诗)
 
 Each task is a small slice I can check in about 2 minutes. Each one is test-first: write the failing test, then the code, then all tests green locally and in CI. One PR per task. Claude writes the code and I review it with the checklist.
 
 ## T1 · Data
-Download the Tang poems, convert traditional → simplified characters (OpenCC), and keep only regular poems: every line has 5 or 7 characters, and there are 4 lines (绝句) or 8 lines (律诗). Write one poem per line to `data/tang.txt` and print the counts. Also set up the project: venv, `requirements.txt`, pytest, GitHub Actions CI.
+Download the 唐诗 **and 宋诗** (mixed, no era tags: decided 11-28), convert traditional → simplified characters (OpenCC), and keep only regular poems: every line has 5 or 7 characters, and there are 4 lines (绝句) or 8 lines (律诗). Write one poem per line to `data/tang.txt` and print the counts. Also set up the project: venv, `requirements.txt`, pytest, GitHub Actions CI.
 - **Tests:** a known poem (静夜思) survives cleaning unchanged · an irregular poem is dropped · no empty lines
-- **Review:** How many poems survive the filter, and what share are 五言 vs 七言? Do 3 random poems look right?
+- **Review:** How many poems survive the filter, what share are 唐 vs 宋, and 五言 vs 七言? Do 3 random poems look right?
 - **Open question:** simplified or traditional? (Default: simplified.)
-- **Data size (from the dataset README):** 55k 唐诗, 260k 宋诗, 21k 宋词. 唐诗 ≈ 3M characters before filtering (Tiny Shakespeare is 1.1M). If v1 needs more data, add 宋诗: same 绝句/律诗 forms, ~5× the data. 宋词 is the smallest and hardest (irregular line lengths per 词牌), so it waits.
+- **Data size (from the dataset README):** 55k 唐诗 + 260k 宋诗 (same 绝句/律诗 forms), 21k 宋词. Tiny Shakespeare is 1.1M characters; this set is many times that. 宋词 is the smallest and hardest (irregular line lengths per 词牌), so it waits.
+- **Why no era tag:** I just want good classical poems, not "Tang vs. Song". Trade-off: 宋诗 is ~5× bigger, so the style will lean Song. If I later want a Tang flavor, add a `<唐>`/`<宋>` tag then (or rebalance).
 
 ## T2 · Tokenizer
 Character-level encode/decode, plus special tokens for poem start and end. Report the vocabulary size and how many characters appear only once.
