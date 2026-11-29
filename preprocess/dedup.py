@@ -52,7 +52,10 @@ class Matcher:
 
 
 def dedup(poems):
-    """Keep the first copy of each poem. Returns (kept, removed) where removed rows say what they matched."""
+    """Keep the first copy of each poem; if a removed copy was curated, mark the kept copy curated.
+
+    Returns (kept, removed) where removed rows say what they matched.
+    """
     matcher = Matcher()
     kept, removed = [], []
     for poem in poems:
@@ -61,5 +64,7 @@ def dedup(poems):
             matcher.add(poem, poem["lines"])
             kept.append(poem)
         else:
+            if poem.get("curated"):
+                matcher.items[idx][1]["curated"] = True   # a curated copy makes the kept copy curated
             removed.append({"poem": poem, "kept": matcher.items[idx][1], "similarity": round(score, 3)})
     return kept, removed

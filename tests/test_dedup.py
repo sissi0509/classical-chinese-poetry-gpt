@@ -28,3 +28,16 @@ def test_different_poems_sharing_one_line_both_kept():
 
 def test_similarity_identical_is_one():
     assert similarity("abc", "abc") == 1.0
+
+
+def test_curated_duplicate_marks_the_kept_copy_curated():
+    main = {**p(A), "curated": False}
+    from_anthology = {**p(["床前看月光", "疑是地上霜", "举头望明月", "低头思故乡"]), "curated": True}
+    kept, _ = dedup([main, from_anthology])
+    assert len(kept) == 1 and kept[0]["curated"] is True
+
+
+def test_curated_poem_missing_from_main_set_is_kept():
+    qingming = {**p(["清明时节雨纷纷", "路上行人欲断魂", "借问酒家何处有", "牧童遥指杏花村"]), "curated": True}
+    kept, _ = dedup([{**p(A), "curated": False}, qingming])
+    assert [k["curated"] for k in kept] == [False, True]

@@ -33,13 +33,12 @@ python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt
 
 | Step | Script | Poems left |
 |---|---|---|
-| 1 Slim (title, author, dynasty, lines) | `preprocess/slim.py` | 311,855 |
-| 2 Traditional → simplified (OpenCC) | `preprocess/simplify.py` | 311,855 |
-| 3 Clean notes + keep 4/8 lines × 5/7 characters | `preprocess/clean.py` | 231,658 |
-| 4 Dedup: exact, then ≥ 80% similar | `preprocess/dedup.py` | 226,188 |
-| 5 Tag 唐诗三百首 + 千家诗 as `curated` | `preprocess/tag.py` | 226,188 (428 curated) |
+| 1 Slim + **merge**: main set (311,855, `curated: false`) + Tang/Song poems from 唐诗三百首 and 千家诗 (589, `curated: true`) | `preprocess/slim.py` | 312,444 |
+| 2 Traditional → simplified (OpenCC) | `preprocess/simplify.py` | 312,444 |
+| 3 Clean notes + keep 4/8 lines × 5/7 characters | `preprocess/clean.py` | 232,155 |
+| 4 Dedup: exact, then ≥ 80% similar. Keeps the main-set copy; if any copy was curated, the kept one is curated | `preprocess/dedup.py` | 226,193 (432 curated) |
 
-Final set: 37,150 唐诗 + 189,038 宋诗. Forms: 七绝 82k, 七律 68k, 五律 60k, 五绝 17k. **Training file: `data/poems.jsonl`**, one poem per line, every poem has the same five fields:
+Final set: 37,153 唐诗 + 189,040 宋诗, incl. 5 curated poems the main set lacked (e.g. 杜牧《清明》). Forms: 七绝 82k, 七律 68k, 五律 60k, 五绝 17k. **Training file: `data/poems.jsonl`**, one poem per line, every poem has the same five fields:
 ```json
 {"title": "…", "author": "…", "dynasty": "tang", "lines": ["夫子何为者", "栖栖一代中", "…"], "curated": true}
 ```

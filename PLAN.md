@@ -19,7 +19,7 @@ Five steps, each a small script with its own tests, each writing a JSONL file to
    - *Near (≥ 80% similar):* comparing every pair (~10¹⁰) is too slow, so only compare **candidate pairs: poems that share at least one identical line** (build an index line → poems). Skip lines that appear in very many poems (stock phrases) so groups stay small. Then similarity = `difflib` ratio on the full text; ≥ 0.8 = duplicate, keep one.
    - Print 20 removed pairs around 0.75–0.9 to check the threshold by eye.
    → `04_dedup.jsonl`
-5. **Tag:** match 唐诗三百首 (`全唐诗/唐诗三百首.json`) + 千家诗 (`蒙学/qianjiashi.json`) against the deduped set with **the same matcher as step 4** (simplify → clean → exact, then near) and set `curated: true`. Report how many of the ~515 were found. → `data/poems.jsonl` (final)
+5. ~~**Tag:**~~ *Changed 11-28 (her idea): merge the anthologies into step 1 instead, as `curated: true` rows, and let dedup carry the flag. This also adds curated poems the main set lacks (杜牧《清明》 is only in 千家诗). Old plan:* match 唐诗三百首 (`全唐诗/唐诗三百首.json`) + 千家诗 (`蒙学/qianjiashi.json`) against the deduped set with **the same matcher as step 4** (simplify → clean → exact, then near) and set `curated: true`. Report how many of the ~515 were found. → `data/poems.jsonl` (final)
 
 Also: venv, `requirements.txt` (opencc), pytest, GitHub Actions CI.
 - **Tests:** 静夜思 survives all steps unchanged · 牀/床 versions of 静夜思 become one poem · 乾坤 stays 乾坤 after simplifying · an irregular poem is dropped · a near-duplicate pair is merged, two different poems sharing one line are not · no poem appears twice in the final file
