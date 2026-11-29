@@ -69,8 +69,8 @@ ssh explorer                                   # ~/.ssh/config: login.explorer.n
 git clone https://github.com/sissi0509/gushici-gpt.git && cd gushici-gpt
 bash scripts/setup_explorer.sh                 # once: Python venv with the CUDA build of torch
 # copy the data from the laptop:  scp data/poems.jsonl data/vocab.json explorer:gushici-gpt/data/
-sbatch scripts/train_explorer.sbatch           # one H200, ≤ 1 h
+sbatch scripts/train_explorer.sbatch           # any one GPU, ≤ 2 h (stops if no GPU)
 squeue -u $USER                                # PD = waiting in the queue, R = running
 tail -f logs/<jobid>.out
 ```
-Copy results back: `scp -r explorer:gushici-gpt/checkpoints/baseline-h200 checkpoints/`
+Copy results back: `scp -r explorer:gushici-gpt/checkpoints/baseline-gpu checkpoints/`

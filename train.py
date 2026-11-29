@@ -24,10 +24,17 @@ from split import stratified_split
 from tokenizer import CharTokenizer, poem_to_text
 
 
-def pick_device():
-    """NVIDIA GPU (school cluster) first, then the Mac GPU, then CPU."""
+def pick_device(require_cuda=False):
+    """NVIDIA GPU (school cluster) first, then the Mac GPU, then CPU.
+
+    require_cuda=True (used on the cluster) stops the run instead of silently
+    training on the CPU, e.g. when the installed PyTorch doesn't support the GPU.
+    """
     if torch.cuda.is_available():
         return "cuda"
+    if require_cuda:
+        raise SystemExit("no usable GPU: torch.cuda.is_available() is False "
+                         f"(torch {torch.__version__}, built for CUDA {torch.version.cuda})")
     if torch.backends.mps.is_available():
         return "mps"
     return "cpu"
@@ -48,13 +55,14 @@ def parse_args():
     ap.add_argument("--lr", type=float, default=3e-4)
     ap.add_argument("--tie-weights", action="store_true")
     ap.add_argument("--seed", type=int, default=1337)
+    ap.add_argument("--require-cuda", action="store_true", help="stop if no NVIDIA GPU (cluster runs)")
     return ap.parse_args()
 
 
 def main():
     args = parse_args()
     torch.manual_seed(args.seed)
-    device = pick_device()
+    device = pick_device(args.require_cuda)
     out = Path("checkpoints") / args.name
     out.mkdir(parents=True, exist_ok=True)
 
