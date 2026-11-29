@@ -62,3 +62,15 @@ One character = one token (`tokenizer.py`). Each poem becomes one line of traini
 .venv/bin/python train.py --name baseline --max-iters 5000     # ~2 h on an M3: 18.2M params, ~1.5 s/step
 ```
 Step-0 loss 9.27 vs. the expected ln(9,813) = 9.19.
+
+### Training on the school GPU (Northeastern Explorer)
+```bash
+ssh explorer                                   # ~/.ssh/config: login.explorer.northeastern.edu
+git clone https://github.com/sissi0509/gushici-gpt.git && cd gushici-gpt
+bash scripts/setup_explorer.sh                 # once: Python venv with the CUDA build of torch
+# copy the data from the laptop:  scp data/poems.jsonl data/vocab.json explorer:gushici-gpt/data/
+sbatch scripts/train_explorer.sbatch           # one A100, ≤ 1 h
+squeue -u $USER                                # PD = waiting in the queue, R = running
+tail -f logs/<jobid>.out
+```
+Copy results back: `scp -r explorer:gushici-gpt/checkpoints/baseline-a100 checkpoints/`

@@ -1,4 +1,7 @@
-"""T3: train the poem GPT on the Mac GPU (mps).
+"""T3: train the poem GPT.
+
+Runs on an NVIDIA GPU (cuda) if there is one, else the Mac GPU (mps), else CPU.
+On the school cluster, submit scripts/train_explorer.sbatch instead (see README).
 
 Usage (from the repo root):
     .venv/bin/python train.py --name baseline --max-iters 5000
@@ -19,6 +22,15 @@ import torch
 from model import GPT, GPTConfig
 from split import stratified_split
 from tokenizer import CharTokenizer, poem_to_text
+
+
+def pick_device():
+    """NVIDIA GPU (school cluster) first, then the Mac GPU, then CPU."""
+    if torch.cuda.is_available():
+        return "cuda"
+    if torch.backends.mps.is_available():
+        return "mps"
+    return "cpu"
 
 
 def parse_args():
@@ -42,7 +54,7 @@ def parse_args():
 def main():
     args = parse_args()
     torch.manual_seed(args.seed)
-    device = "mps" if torch.backends.mps.is_available() else "cpu"
+    device = pick_device()
     out = Path("checkpoints") / args.name
     out.mkdir(parents=True, exist_ok=True)
 
@@ -58,6 +70,8 @@ def main():
     tok = CharTokenizer.load("data/vocab.json")
     data = {name: torch.tensor(tok.encode("".join(poem_to_text(p) for p in part)), dtype=torch.long)
             for name, part in (("train", train_poems), ("val", val_poems))}
+    if device == "cuda":
+        print(f"GPU: {torch.cuda.get_device_name(0)}")
     print(f"poems train/val/test: {len(train_poems):,} / {len(val_poems):,} / {len(test_poems):,}   "
           f"tokens train/val: {len(data['train']):,} / {len(data['val']):,}   device: {device}")
 
