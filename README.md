@@ -55,3 +55,10 @@ One character = one token (`tokenizer.py`). Each poem becomes one line of traini
 - **Vocab: 9,813** (Tiny Shakespeare: 65) · **10.4M tokens**, about 10× Tiny Shakespeare
 - Top 1,000 characters cover 85% of all tokens, top 3,000 cover 98%
 - 1,358 characters appear only once. Kept for now (v1 = simplest); the model just won't learn them well.
+
+## Model + training (T3)
+`model.py` = the *Let's build GPT* model with nanoGPT refinements: multi-head attention as one tensor `(B, n_head, T, head_size)` (a test proves it equals per-head + `torch.cat`), fused `scaled_dot_product_attention`, optional weight tying. `split.py` = stratified 80/10/10 split by poem. `train.py` = training on the Mac GPU (`mps`).
+```bash
+.venv/bin/python train.py --name baseline --max-iters 5000     # ~2 h on an M3: 18.2M params, ~1.5 s/step
+```
+Step-0 loss 9.27 vs. the expected ln(9,813) = 9.19.

@@ -42,7 +42,7 @@ Same structure as *Let's build GPT* (token + position embeddings → N × [Layer
 4. nanoGPT init (normal, std 0.02).
 
 **Training (`train.py`):**
-- Split **by poem**, 90/10, shuffled with a fixed seed, so val poems are never seen in training (splitting the text in the middle could cut a poem in half).
+- Split **by poem, stratified, 80/10/10** (her idea, 11-28): each group of (dynasty, 五/七言, 4/8 lines, curated) is split 80/10/10 on its own, so train, val and test have the same mix. The test set is saved to `data/split/test.jsonl` and used only once, for the final evaluation.
 - Batches: random windows from the concatenated train text, like the video (baseline).
 - Starting config: block_size 128 (an 8-line 七律 is 64 characters), batch 64, 6 layers, 6 heads, n_embd 384, dropout 0.2, AdamW lr 3e-4, `mps`. Time the first 100 steps, then choose max_iters.
 - Saves `checkpoints/` + a loss curve, and prints 10 sample poems at the end.
