@@ -60,90 +60,116 @@ def parse_args():
     return ap.parse_args()
 
 
+def get_batch(data, batch_size, block_size, device):
+    """Cut batch_size random windows of block_size ids from one long tensor.
+
+    x = the windows (B, T); y = the same windows shifted one id later, so y[b, t] is the
+    character that follows x[b, t].
+    """
+    starts = torch.randint(len(data) - block_size, (batch_size,))
+    x = torch.stack([data[i:i + block_size] for i in starts])
+    y = torch.stack([data[i + 1:i + block_size + 1] for i in starts])
+    return x.to(device), y.to(device)
+
+
+class Trainer:
+    """One training run: holds the data, model and optimizer, so its methods need few inputs."""
+
+    def __init__(self, args):
+        self.args = args
+        self.device = pick_device(args.require_cuda)
+        self.out = Path("checkpoints") / args.name
+        self.out.mkdir(parents=True, exist_ok=True)
+
+        # data: the split made by prepare_data.py (the test set is not used here)
+        train_poems, val_poems, test_poems = load_split()
+        self.tok = CharTokenizer.load("data/vocab.json")
+        self.data = {name: torch.tensor(self.tok.encode("".join(poem_to_text(p) for p in part)), dtype=torch.long)
+                     for name, part in (("train", train_poems), ("val", val_poems))}
+        if self.device == "cuda":
+            print(f"GPU: {torch.cuda.get_device_name(0)}")
+        print(f"poems train/val/test: {len(train_poems):,} / {len(val_poems):,} / {len(test_poems):,}   "
+              f"tokens train/val: {len(self.data['train']):,} / {len(self.data['val']):,}   device: {self.device}")
+
+        # model + optimizer
+        self.cfg = GPTConfig(vocab_size=self.tok.vocab_size, block_size=args.block_size, n_layer=args.n_layer,
+                             n_head=args.n_head, n_embd=args.n_embd, dropout=args.dropout,
+                             tie_weights=args.tie_weights)
+        self.model = GPT(self.cfg).to(self.device)
+        n_params = sum(p.numel() for p in self.model.parameters())
+        print(f"parameters: {n_params / 1e6:.2f}M   tie_weights: {args.tie_weights}   "
+              f"expected step-0 loss ln({self.tok.vocab_size}) = {math.log(self.tok.vocab_size):.2f}")
+        self.optimizer = torch.optim.AdamW(self.model.parameters(), lr=args.lr)
+
+    def get_batch(self, split):
+        return get_batch(self.data[split], self.args.batch_size, self.args.block_size, self.device)
+
+    @torch.no_grad()
+    def estimate_loss(self):
+        """Average loss over eval_iters batches of train and val, with dropout off."""
+        self.model.eval()
+        result = {}
+        for split in ("train", "val"):
+            losses = torch.zeros(self.args.eval_iters)
+            for k in range(self.args.eval_iters):
+                _, loss = self.model(*self.get_batch(split))
+                losses[k] = loss.item()
+            result[split] = losses.mean().item()
+        self.model.train()
+        return result
+
+    def save_checkpoint(self, step, val_loss):
+        torch.save({"model": self.model.state_dict(), "config": self.cfg.__dict__, "step": step,
+                    "val_loss": val_loss, "args": vars(self.args)}, self.out / "ckpt.pt")
+
+    def train(self):
+        """The training loop: every eval_interval steps log the losses and keep the best checkpoint."""
+        args = self.args
+        log = open(self.out / "log.csv", "w", newline="")
+        writer = csv.writer(log)
+        writer.writerow(["step", "train_loss", "val_loss", "seconds"])
+        best_val, t0 = float("inf"), time.time()
+        for step in range(args.max_iters + 1):
+            if step % args.eval_interval == 0 or step == args.max_iters:
+                losses = self.estimate_loss()
+                elapsed = time.time() - t0
+                writer.writerow([step, f"{losses['train']:.4f}", f"{losses['val']:.4f}", f"{elapsed:.0f}"])
+                log.flush()
+                print(f"step {step:5d}  train {losses['train']:.4f}  val {losses['val']:.4f}  ({elapsed:.0f}s)")
+                if losses["val"] < best_val:
+                    best_val = losses["val"]
+                    self.save_checkpoint(step, best_val)
+            if step == args.max_iters:
+                break
+            _, loss = self.model(*self.get_batch("train"))
+            self.optimizer.zero_grad(set_to_none=True)
+            loss.backward()
+            self.optimizer.step()
+        log.close()
+        print(f"done: {args.max_iters} steps in {time.time() - t0:.0f}s, "
+              f"{(time.time() - t0) / max(args.max_iters, 1):.3f}s/step, best val {best_val:.4f}")
+        return best_val
+
+    def write_samples(self, n=10):
+        """Write n poems from the best checkpoint to samples.txt (each starts after "\\n", stops at "\\n")."""
+        self.model.load_state_dict(torch.load(self.out / "ckpt.pt", map_location=self.device)["model"])
+        self.model.eval()
+        newline = self.tok.stoi["\n"]
+        samples = []
+        for _ in range(n):
+            start = torch.tensor([[newline]], device=self.device)
+            ids = self.model.generate(start, max_new_tokens=100, stop_token=newline)[0, 1:].tolist()
+            samples.append(self.tok.decode(ids).strip())
+        (self.out / "samples.txt").write_text("\n".join(samples) + "\n", encoding="utf-8")
+        print("samples:\n" + "\n".join(samples))
+
+
 def main():
     args = parse_args()
     torch.manual_seed(args.seed)
-    device = pick_device(args.require_cuda)
-    out = Path("checkpoints") / args.name
-    out.mkdir(parents=True, exist_ok=True)
-
-    # ---- data: the split made by prepare_data.py (the test set is not used here) ----
-    train_poems, val_poems, test_poems = load_split()
-
-    tok = CharTokenizer.load("data/vocab.json")
-    data = {name: torch.tensor(tok.encode("".join(poem_to_text(p) for p in part)), dtype=torch.long)
-            for name, part in (("train", train_poems), ("val", val_poems))}
-    if device == "cuda":
-        print(f"GPU: {torch.cuda.get_device_name(0)}")
-    print(f"poems train/val/test: {len(train_poems):,} / {len(val_poems):,} / {len(test_poems):,}   "
-          f"tokens train/val: {len(data['train']):,} / {len(data['val']):,}   device: {device}")
-
-    def get_batch(split):
-        d = data[split]
-        ix = torch.randint(len(d) - args.block_size, (args.batch_size,))
-        x = torch.stack([d[i:i + args.block_size] for i in ix])
-        y = torch.stack([d[i + 1:i + args.block_size + 1] for i in ix])
-        return x.to(device), y.to(device)
-
-    @torch.no_grad()
-    def estimate_loss():
-        model.eval()
-        result = {}
-        for split in ("train", "val"):
-            losses = torch.zeros(args.eval_iters)
-            for k in range(args.eval_iters):
-                _, loss = model(*get_batch(split))
-                losses[k] = loss.item()
-            result[split] = losses.mean().item()
-        model.train()
-        return result
-
-    # ---- model ----
-    cfg = GPTConfig(vocab_size=tok.vocab_size, block_size=args.block_size, n_layer=args.n_layer,
-                    n_head=args.n_head, n_embd=args.n_embd, dropout=args.dropout, tie_weights=args.tie_weights)
-    model = GPT(cfg).to(device)
-    n_params = sum(p.numel() for p in model.parameters())
-    print(f"parameters: {n_params / 1e6:.2f}M   tie_weights: {args.tie_weights}   "
-          f"expected step-0 loss ln({tok.vocab_size}) = {math.log(tok.vocab_size):.2f}")
-    optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr)
-
-    # ---- train ----
-    log = open(out / "log.csv", "w", newline="")
-    writer = csv.writer(log)
-    writer.writerow(["step", "train_loss", "val_loss", "seconds"])
-    best_val, t0 = float("inf"), time.time()
-    for step in range(args.max_iters + 1):
-        if step % args.eval_interval == 0 or step == args.max_iters:
-            losses = estimate_loss()
-            elapsed = time.time() - t0
-            writer.writerow([step, f"{losses['train']:.4f}", f"{losses['val']:.4f}", f"{elapsed:.0f}"])
-            log.flush()
-            print(f"step {step:5d}  train {losses['train']:.4f}  val {losses['val']:.4f}  ({elapsed:.0f}s)")
-            if losses["val"] < best_val:
-                best_val = losses["val"]
-                torch.save({"model": model.state_dict(), "config": cfg.__dict__, "step": step,
-                            "val_loss": best_val, "args": vars(args)}, out / "ckpt.pt")
-        if step == args.max_iters:
-            break
-        _, loss = model(*get_batch("train"))
-        optimizer.zero_grad(set_to_none=True)
-        loss.backward()
-        optimizer.step()
-    log.close()
-    print(f"done: {args.max_iters} steps in {time.time() - t0:.0f}s, "
-          f"{(time.time() - t0) / max(args.max_iters, 1):.3f}s/step, best val {best_val:.4f}")
-
-    # ---- samples from the best checkpoint ----
-    model.load_state_dict(torch.load(out / "ckpt.pt", map_location=device)["model"])
-    model.eval()
-    newline = tok.stoi["\n"]
-    samples = []
-    for _ in range(10):
-        start = torch.tensor([[newline]], device=device)
-        ids = model.generate(start, max_new_tokens=100, stop_token=newline)[0, 1:].tolist()
-        samples.append(tok.decode(ids).strip())
-    (out / "samples.txt").write_text("\n".join(samples) + "\n", encoding="utf-8")
-    print("samples:\n" + "\n".join(samples))
+    trainer = Trainer(args)
+    trainer.train()
+    trainer.write_samples()
 
 
 if __name__ == "__main__":
