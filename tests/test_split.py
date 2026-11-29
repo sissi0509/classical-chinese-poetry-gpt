@@ -1,6 +1,8 @@
 from collections import Counter
 
-from split import stratified_split, stratum
+import pytest
+
+from split import load_split, save_split, stratified_split, stratum
 
 
 def make_poems():
@@ -39,3 +41,15 @@ def test_same_seed_same_split():
     a = stratified_split(make_poems(), seed=0)
     b = stratified_split(make_poems(), seed=0)
     assert [p["title"] for p in a[1]] == [p["title"] for p in b[1]]
+
+
+def test_save_then_load_gives_the_same_poems_in_the_same_order(tmp_path):
+    train, val, test = stratified_split(make_poems(), seed=0)
+    save_split(train, val, test, tmp_path)
+    assert sorted(f.name for f in tmp_path.iterdir()) == ["test.jsonl", "train.jsonl", "val.jsonl"]
+    assert load_split(tmp_path) == (train, val, test)
+
+
+def test_load_without_split_files_says_run_prepare_data(tmp_path):
+    with pytest.raises(FileNotFoundError, match="prepare_data.py"):
+        load_split(tmp_path / "missing")

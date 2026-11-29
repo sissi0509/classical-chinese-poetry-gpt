@@ -3,6 +3,8 @@
 Runs on an NVIDIA GPU (cuda) if there is one, else the Mac GPU (mps), else CPU.
 On the school cluster, submit scripts/train_explorer.sbatch instead (see README).
 
+Needs data/vocab.json + data/split/ - make them once with: .venv/bin/python prepare_data.py
+
 Usage (from the repo root):
     .venv/bin/python train.py --name baseline --max-iters 5000
     .venv/bin/python train.py --name tied --tie-weights --max-iters 5000
@@ -12,7 +14,6 @@ Writes checkpoints/<name>/: ckpt.pt (best val loss), log.csv, samples.txt
 """
 import argparse
 import csv
-import json
 import math
 import time
 from pathlib import Path
@@ -20,7 +21,7 @@ from pathlib import Path
 import torch
 
 from model import GPT, GPTConfig
-from split import stratified_split
+from split import load_split
 from tokenizer import CharTokenizer, poem_to_text
 
 
@@ -66,14 +67,8 @@ def main():
     out = Path("checkpoints") / args.name
     out.mkdir(parents=True, exist_ok=True)
 
-    # ---- data: stratified 80/10/10 split by poem (the test set is saved, not used here) ----
-    poems = [json.loads(line) for line in open("data/poems.jsonl", encoding="utf-8")]
-    train_poems, val_poems, test_poems = stratified_split(poems, seed=0)
-    split_dir = Path("data/split")
-    split_dir.mkdir(exist_ok=True)
-    for name, part in (("train", train_poems), ("val", val_poems), ("test", test_poems)):
-        with open(split_dir / f"{name}.jsonl", "w", encoding="utf-8") as f:
-            f.writelines(json.dumps(p, ensure_ascii=False) + "\n" for p in part)
+    # ---- data: the split made by prepare_data.py (the test set is not used here) ----
+    train_poems, val_poems, test_poems = load_split()
 
     tok = CharTokenizer.load("data/vocab.json")
     data = {name: torch.tensor(tok.encode("".join(poem_to_text(p) for p in part)), dtype=torch.long)

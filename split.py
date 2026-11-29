@@ -3,9 +3,17 @@
 Every group of (dynasty, characters per line, number of lines, curated) is split 80/10/10
 on its own, so all three sets have the same mix of Tang/Song, 五言/七言, 绝句/律诗 and curated poems.
 The test set is only used once, for the final evaluation.
+
+Usage (normally via prepare_data.py):
+    .venv/bin/python split.py     # data/poems.jsonl -> data/split/{train,val,test}.jsonl
 """
+import json
 import random
-from collections import defaultdict
+from collections import Counter, defaultdict
+from pathlib import Path
+
+SPLIT_DIR = Path("data/split")
+PARTS = ("train", "val", "test")
 
 
 def stratum(poem):
@@ -28,3 +36,37 @@ def stratified_split(poems, seed=0, val=0.1, test=0.1):
     for part in (train_set, val_set, test_set):    # mix the groups again so batches aren't sorted by form
         rng.shuffle(part)
     return train_set, val_set, test_set
+
+
+def save_split(train_set, val_set, test_set, out_dir=SPLIT_DIR):
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    for name, part in zip(PARTS, (train_set, val_set, test_set)):
+        with open(out_dir / f"{name}.jsonl", "w", encoding="utf-8") as f:
+            f.writelines(json.dumps(p, ensure_ascii=False) + "\n" for p in part)
+
+
+def load_split(split_dir=SPLIT_DIR):
+    """-> (train, val, test) lists of poems, in the saved order."""
+    split_dir = Path(split_dir)
+    if not (split_dir / "train.jsonl").exists():
+        raise FileNotFoundError(f"no split files in {split_dir}/ - run: .venv/bin/python prepare_data.py")
+    return tuple([json.loads(line) for line in open(split_dir / f"{name}.jsonl", encoding="utf-8")]
+                 for name in PARTS)
+
+
+def main():
+    poems = [json.loads(line) for line in open("data/poems.jsonl", encoding="utf-8")]
+    parts = stratified_split(poems, seed=0)
+    save_split(*parts)
+    for name, part in zip(PARTS, parts):
+        n7 = sum(len(p["lines"][0]) == 7 for p in part)
+        n_cur = sum(p["curated"] for p in part)
+        songs = Counter(p["dynasty"] for p in part)["song"]
+        print(f"{name:5}: {len(part):7,} poems   song {songs / len(part):.1%}   七言 {n7 / len(part):.1%}"
+              f"   curated {n_cur}")
+    print(f"saved {SPLIT_DIR}/{{train,val,test}}.jsonl")
+
+
+if __name__ == "__main__":
+    main()

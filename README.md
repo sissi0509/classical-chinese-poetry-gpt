@@ -26,8 +26,10 @@ Details and per-task review checklists: [PLAN.md](PLAN.md).
 ```bash
 python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt
 # download the raw data first: see data/SOURCE.md
-.venv/bin/python -m preprocess.run      # ~20 s → data/poems.jsonl (the training file) + data/report.md
-# add --keep-steps to also save each step's output in data/processed/ (debugging only)
+.venv/bin/python prepare_data.py        # ~20 s, ALL data prep in one command:
+#   1. preprocess  → data/poems.jsonl + data/report.md   (alone: python -m preprocess.run [--keep-steps])
+#   2. vocab       → data/vocab.json                     (alone: python tokenizer.py)
+#   3. split       → data/split/{train,val,test}.jsonl   (alone: python split.py)
 .venv/bin/pytest -q
 ```
 
@@ -57,7 +59,7 @@ One character = one token (`tokenizer.py`). Each poem becomes one line of traini
 - 1,358 characters appear only once. Kept for now (v1 = simplest); the model just won't learn them well.
 
 ## Model + training (T3)
-`model.py` = the *Let's build GPT* model with nanoGPT refinements: multi-head attention as one tensor `(B, n_head, T, head_size)` (a test proves it equals per-head + `torch.cat`), fused `scaled_dot_product_attention`, optional weight tying. `split.py` = stratified 80/10/10 split by poem. `train.py` = training on the Mac GPU (`mps`).
+`model.py` = the *Let's build GPT* model with nanoGPT refinements: multi-head attention as one tensor `(B, n_head, T, head_size)` (a test proves it equals per-head + `torch.cat`), fused `scaled_dot_product_attention`, optional weight tying. `split.py` = stratified 80/10/10 split by poem (run by `prepare_data.py`). `train.py` = training; it only reads `data/vocab.json` + `data/split/`, never re-splits.
 ```bash
 .venv/bin/python train.py --name baseline --max-iters 5000     # ~2 h on an M3: 18.2M params, ~1.5 s/step
 ```
@@ -68,7 +70,7 @@ Step-0 loss 9.27 vs. the expected ln(9,813) = 9.19.
 ssh explorer                                   # ~/.ssh/config: login.explorer.northeastern.edu
 git clone https://github.com/sissi0509/gushici-gpt.git && cd gushici-gpt
 bash scripts/setup_explorer.sh                 # once: Python venv with the CUDA build of torch
-# copy the data from the laptop:  scp data/poems.jsonl data/vocab.json explorer:gushici-gpt/data/
+# copy the prepared data from the laptop:  scp -r data/vocab.json data/split explorer:gushici-gpt/data/
 sbatch scripts/train_explorer.sbatch           # any one GPU, ≤ 2 h (stops if no GPU)
 squeue -u $USER                                # PD = waiting in the queue, R = running
 tail -f logs/<jobid>.out
