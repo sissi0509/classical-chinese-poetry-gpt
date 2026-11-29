@@ -79,9 +79,12 @@ Pretrain on everything (form + language), then **fine-tune on the best poems** (
 ## Change list from reading the code (started 11-29)
 Collected while reading model.py / train.py. **One change per run**, compared with the baseline (val 4.2241, `checkpoints/baseline-gpu/`), so each result means something.
 
+**Order (her plan, 11-29):** 1. finish reading the code → 2. 10k steps (running: `long10k`) → 3. model size, if the 10k result calls for it → 4. padding vs. document masking → 5. titles.
+
 **To do (her decisions):**
 - [ ] **Bias off in both attention Linears:** `c_proj` gets `bias=False` like `c_attn` (now inconsistent).
 - [ ] **v2a · Padding:** one poem per row, pad to 65 with `<PAD>`, loss ignores pads (~29% wasted compute). **Plus a start token** (her idea, 11-29): `<BOS>春眠…。\n<PAD>…`, so the first character gets trained and generation starts from `<BOS>`; in v2b `<T>` can be the start token.
+- [ ] **v2a′ · Document masking** (alternative to padding, try both): keep poems packed, but block attention across `\n` (block-shaped causal mask instead of a plain triangle). No wasted compute; Llama 3 does this. Problem both fix: a window holding 2 poems lets poem B attend to unrelated poem A.
 - [ ] **v2b · Titles:** `<T>title</T>poem\n`, titles cut at 16 chars (90% fit), strip `其N`; compare loss on the **body only**.
 
 **Keep in mind: use only when the matching problem shows up** (her rule, 11-29: no fix without a symptom; each is a trade-off worth explaining in interviews)
