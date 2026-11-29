@@ -72,6 +72,13 @@ def get_batch(data, batch_size, block_size, device):
     return x.to(device), y.to(device)
 
 
+def log_line(path, message):
+    """Print a message and append it to the run's log file (so nothing is lost when the terminal closes)."""
+    print(message, flush=True)
+    with open(path, "a", encoding="utf-8") as f:
+        f.write(message + "\n")
+
+
 class Trainer:
     """One training run: holds the data, model and optimizer, so its methods need few inputs."""
 
@@ -80,6 +87,8 @@ class Trainer:
         self.device = pick_device(args.require_cuda)
         self.out = Path("checkpoints") / args.name
         self.out.mkdir(parents=True, exist_ok=True)
+        (self.out / "train.log").write_text("", encoding="utf-8")   # start a fresh log for this run
+        self.log(f"run {args.name}: {vars(args)}")                    # every setting, for reproducing the run
 
         # data: the split made by prepare_data.py (the test set is not used here)
         train_poems, val_poems, test_poems = load_split()
@@ -87,8 +96,8 @@ class Trainer:
         self.data = {name: torch.tensor(self.tok.encode("".join(poem_to_text(p) for p in part)), dtype=torch.long)
                      for name, part in (("train", train_poems), ("val", val_poems))}
         if self.device == "cuda":
-            print(f"GPU: {torch.cuda.get_device_name(0)}")
-        print(f"poems train/val/test: {len(train_poems):,} / {len(val_poems):,} / {len(test_poems):,}   "
+            self.log(f"GPU: {torch.cuda.get_device_name(0)}")
+        self.log(f"poems train/val/test: {len(train_poems):,} / {len(val_poems):,} / {len(test_poems):,}   "
               f"tokens train/val: {len(self.data['train']):,} / {len(self.data['val']):,}   device: {self.device}")
 
         # model + optimizer
@@ -97,9 +106,12 @@ class Trainer:
                              tie_weights=args.tie_weights)
         self.model = GPT(self.cfg).to(self.device)
         n_params = sum(p.numel() for p in self.model.parameters())
-        print(f"parameters: {n_params / 1e6:.2f}M   tie_weights: {args.tie_weights}   "
+        self.log(f"parameters: {n_params / 1e6:.2f}M   tie_weights: {args.tie_weights}   "
               f"expected step-0 loss ln({self.tok.vocab_size}) = {math.log(self.tok.vocab_size):.2f}")
         self.optimizer = torch.optim.AdamW(self.model.parameters(), lr=args.lr)
+
+    def log(self, message):
+        log_line(self.out / "train.log", message)
 
     def get_batch(self, split):
         return get_batch(self.data[split], self.args.batch_size, self.args.block_size, self.device)
@@ -135,7 +147,7 @@ class Trainer:
                 elapsed = time.time() - t0
                 writer.writerow([step, f"{losses['train']:.4f}", f"{losses['val']:.4f}", f"{elapsed:.0f}"])
                 log.flush()
-                print(f"step {step:5d}  train {losses['train']:.4f}  val {losses['val']:.4f}  ({elapsed:.0f}s)")
+                self.log(f"step {step:5d}  train {losses['train']:.4f}  val {losses['val']:.4f}  ({elapsed:.0f}s)")
                 if losses["val"] < best_val:
                     best_val = losses["val"]
                     self.save_checkpoint(step, best_val)
@@ -146,7 +158,7 @@ class Trainer:
             loss.backward()
             self.optimizer.step()
         log.close()
-        print(f"done: {args.max_iters} steps in {time.time() - t0:.0f}s, "
+        self.log(f"done: {args.max_iters} steps in {time.time() - t0:.0f}s, "
               f"{(time.time() - t0) / max(args.max_iters, 1):.3f}s/step, best val {best_val:.4f}")
         return best_val
 
@@ -161,7 +173,7 @@ class Trainer:
             ids = self.model.generate(start, max_new_tokens=100, stop_token=newline)[0, 1:].tolist()
             samples.append(self.tok.decode(ids).strip())
         (self.out / "samples.txt").write_text("\n".join(samples) + "\n", encoding="utf-8")
-        print("samples:\n" + "\n".join(samples))
+        self.log("samples:\n" + "\n".join(samples))
 
 
 def main():

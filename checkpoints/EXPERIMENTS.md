@@ -1,7 +1,7 @@
 # Experiments
 
 Every training run, in one place, so they can be compared. **One change per run** against the reference.
-Each run has a folder next to this file: `<name>/log.csv` + `samples.txt` (on GitHub) and `ckpt.pt` (best val; laptop only, too big for git); the exact settings are saved in the checkpoint (`torch.load(...)["args"]`).
+Each run has a folder next to this file: `<name>/train.log` (everything printed: settings, data, params, losses, speed, samples; from run 6 on) + `log.csv` + `samples.txt` (all on GitHub) and `ckpt.pt` (best val; laptop only, too big for git); the exact settings are saved in the checkpoint (`torch.load(...)["args"]`).
 
 **Reading the loss:** val loss = average −log(probability of the right next character). Perplexity = e^loss ≈ how many equally likely characters the model is choosing between (vocab = 9,813). Don't compare with Shakespeare's ~1.5: 65 letters vs. 9,813 characters.
 

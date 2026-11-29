@@ -17,3 +17,4 @@ checkpoints/*
 checkpoints/*/*
 !checkpoints/*/log.csv
 !checkpoints/*/samples.txt
+!checkpoints/*/train.log

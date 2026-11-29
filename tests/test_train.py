@@ -1,6 +1,6 @@
 import torch
 
-from train import get_batch
+from train import get_batch, log_line
 
 
 def test_get_batch_shapes_are_batch_by_block():
@@ -21,3 +21,11 @@ def test_windows_stay_inside_the_data():
     for _ in range(100):
         x, y = get_batch(data, batch_size=8, block_size=10, device="cpu")
         assert int(y.max()) <= 49                  # never reads past the end
+
+
+def test_log_line_prints_and_appends_to_the_file(tmp_path, capsys):
+    path = tmp_path / "train.log"
+    log_line(path, "step 0  val 9.27")
+    log_line(path, "done")
+    assert capsys.readouterr().out == "step 0  val 9.27\ndone\n"           # still shows in the terminal
+    assert path.read_text(encoding="utf-8") == "step 0  val 9.27\ndone\n"   # and is saved, in order
