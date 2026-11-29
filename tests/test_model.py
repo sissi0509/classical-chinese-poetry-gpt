@@ -57,3 +57,20 @@ def test_generate_appends_tokens():
     model = GPT(GPTConfig(**CFG)).eval()
     out = model.generate(torch.zeros((1, 1), dtype=torch.long), max_new_tokens=10)
     assert out.shape == (1, 11)
+
+
+def manual_causal_attention(q, k, v):
+    """The five steps that F.scaled_dot_product_attention(is_causal=True) does, written out (no dropout)."""
+    T = q.size(-2)
+    att = q @ k.transpose(-2, -1) / math.sqrt(q.size(-1))          # 1. scores (..., T, T)
+    mask = torch.tril(torch.ones(T, T, dtype=torch.bool))
+    att = att.masked_fill(~mask, float("-inf"))                     # 2. hide the future
+    att = F.softmax(att, dim=-1)                                    # 3. rows sum to 1
+    return att @ v                                                  # 5. weighted mix of values (4 = dropout, off)
+
+
+def test_manual_attention_equals_fused_sdpa():
+    torch.manual_seed(0)
+    q, k, v = (torch.randn(2, 6, 8, 64) for _ in range(3))         # (B, n_head, T, head_size)
+    fused = F.scaled_dot_product_attention(q, k, v, is_causal=True)
+    assert torch.allclose(manual_causal_attention(q, k, v), fused, atol=1e-5)
