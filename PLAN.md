@@ -7,6 +7,7 @@ Download the Tang poems, convert traditional → simplified characters (OpenCC),
 - **Tests:** a known poem (静夜思) survives cleaning unchanged · an irregular poem is dropped · no empty lines
 - **Review:** How many poems survive the filter, and what share are 五言 vs 七言? Do 3 random poems look right?
 - **Open question:** simplified or traditional? (Default: simplified.)
+- **Data size (from the dataset README):** 55k 唐诗, 260k 宋诗, 21k 宋词. 唐诗 ≈ 3M characters before filtering (Tiny Shakespeare is 1.1M). If v1 needs more data, add 宋诗: same 绝句/律诗 forms, ~5× the data. 宋词 is the smallest and hardest (irregular line lengths per 词牌), so it waits.
 
 ## T2 · Tokenizer
 Character-level encode/decode, plus special tokens for poem start and end. Report the vocabulary size and how many characters appear only once.
