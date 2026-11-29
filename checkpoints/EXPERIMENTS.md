@@ -13,6 +13,7 @@ Each run has a folder next to this file: `<name>/log.csv` + `samples.txt` (on Gi
 | 2 | **baseline-gpu** | same, school GPU | 18.23M | 5,000 | **4.2241** | 68 | 0.131 | V100, 0.085 s/step | **reference**; matches the Mac run |
 | 3 | tied | `--tie-weights` | 14.46M | 5,000 | 4.2595 | 71 | 0.110 | T4, 0.268 s/step | less overfitting, but slower learning → keep off |
 | 4 | **long10k** | `--max-iters 10000` | 18.23M | 10,000 | **4.0726** | **59** | 0.220 | T4, 0.267 s/step | **more training helps** (−0.15); still improving at 10k; gap growing |
+| 5 | long20k | `--max-iters 20000` | 18.23M | 20,000 | *running* | | | | where does val stop improving? |
 
 ## Loss curves (train / val)
 
@@ -57,3 +58,8 @@ Each run has a folder next to this file: `<name>/log.csv` + `samples.txt` (on Gi
 - The gap keeps growing (0.13 → 0.22): the model is starting to memorize, but val still improves, so memorizing hasn't hurt yet.
 - Meaning for model size: val still improving + gap growing → a **bigger** model would likely overfit faster. Longer training (maybe with more dropout) looks like the better next lever.
 - > 窄染深青有异花，不容人换蘂珠葩。芦花两岸临溪岸，晚泊人家不要家。
+
+### 5 · long20k (11-29)
+`ARGS="--name long20k --max-iters 20000"` · job 12240360 (2 h limit)
+- Question: at 10k, val was still falling (−0.021 per 1k steps) while the gap grew to 0.22. Where does val stop improving, and does the growing gap start to hurt?
+- Prediction (Claude): best val ≈ 3.98–4.02 somewhere around 15k–20k; gap > 0.35. If val turns up before 20k, the next lever is dropout 0.3.
