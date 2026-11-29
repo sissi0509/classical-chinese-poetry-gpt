@@ -96,5 +96,11 @@ Collected while reading model.py / train.py. **One change per run**, compared wi
 | Top-k sampling | samples with odd rare characters | fewer weird picks vs. less variety |
 | v2c · Form tag | want to choose 五绝/七律 on demand | control vs. one more field (Yuefu does it) |
 
+## Experiment results
+| Run | Change | Params | Best val | Gap @5000 | Verdict |
+|---|---|---|---|---|---|
+| baseline-gpu | (none) | 18.23M | **4.2241** | 0.131 | reference |
+| tied (11-29) | `--tie-weights` | 14.46M | 4.2595 (+0.035) | **0.110** | less overfitting, but learns slower: val worse at every checkpoint. Not worth it at 5,000 steps; maybe with longer training. |
+
 ## After v1
 v2 title conditioning + 藏头诗 → v3 poet tags + LLM keyword front end → KV cache → Qwen LoRA comparison → DPO with a code-checked reward. Karpathy's "State of GPT" before the DPO/RL stage, "Reproduce GPT-2" before moving to GPUs.
