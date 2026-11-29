@@ -10,8 +10,8 @@ CFG = dict(vocab_size=100, block_size=16, n_layer=2, n_head=4, n_embd=32, dropou
 
 def test_output_shapes():
     model = GPT(GPTConfig(**CFG))
-    idx = torch.randint(0, 100, (3, 16))
-    logits, loss = model(idx, idx)
+    token_ids = torch.randint(0, 100, (3, 16))
+    logits, loss = model(token_ids, token_ids)
     assert logits.shape == (3, 16, 100)
     assert loss.shape == ()
 
@@ -19,8 +19,8 @@ def test_output_shapes():
 def test_initial_loss_is_about_ln_vocab():
     torch.manual_seed(0)
     model = GPT(GPTConfig(**CFG))
-    idx = torch.randint(0, 100, (8, 16))
-    _, loss = model(idx, idx)
+    token_ids = torch.randint(0, 100, (8, 16))
+    _, loss = model(token_ids, token_ids)
     assert abs(loss.item() - math.log(100)) < 0.3
 
 

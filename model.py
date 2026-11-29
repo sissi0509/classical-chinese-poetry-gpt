@@ -90,10 +90,11 @@ class GPT(nn.Module):
         if isinstance(module, nn.Linear) and module.bias is not None:
             nn.init.zeros_(module.bias)
 
-    def forward(self, idx, targets=None):
-        B, T = idx.shape
-        pos = torch.arange(T, device=idx.device)
-        x = self.drop(self.wte(idx) + self.wpe(pos))
+    def forward(self, token_ids, targets=None):
+        # token_ids: (B, T) character ids = B windows of T characters; targets: the same, shifted by one
+        B, T = token_ids.shape
+        pos = torch.arange(T, device=token_ids.device)
+        x = self.drop(self.wte(token_ids) + self.wpe(pos))
         for block in self.blocks:
             x = block(x)
         logits = self.lm_head(self.ln_f(x))
@@ -103,12 +104,12 @@ class GPT(nn.Module):
         return logits, loss
 
     @torch.no_grad()
-    def generate(self, idx, max_new_tokens, temperature=1.0, stop_token=None):
+    def generate(self, token_ids, max_new_tokens, temperature=1.0, stop_token=None):
         for _ in range(max_new_tokens):
-            logits, _ = self(idx[:, -self.cfg.block_size:])
+            logits, _ = self(token_ids[:, -self.cfg.block_size:])
             probs = F.softmax(logits[:, -1, :] / temperature, dim=-1)
             nxt = torch.multinomial(probs, num_samples=1)
-            idx = torch.cat((idx, nxt), dim=1)
+            token_ids = torch.cat((token_ids, nxt), dim=1)
             if stop_token is not None and (nxt == stop_token).all():
                 break
-        return idx
+        return token_ids
