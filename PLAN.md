@@ -85,6 +85,7 @@ Collected while reading model.py / train.py. **One change per run**, compared wi
 - [ ] **Bias off in both attention Linears:** `c_proj` gets `bias=False` like `c_attn` (now inconsistent).
 - [ ] **v2a · Padding:** one poem per row, pad to 65 with `<PAD>`, loss ignores pads (~29% wasted compute). **Plus a start token** (her idea, 11-29): `<BOS>春眠…。\n<PAD>…`, so the first character gets trained and generation starts from `<BOS>`; in v2b `<T>` can be the start token.
 - [ ] **v2a′ · Document masking** (alternative to padding, try both): keep poems packed, but block attention across `\n` (block-shaped causal mask instead of a plain triangle). No wasted compute; Llama 3 does this. Problem both fix: a window holding 2 poems lets poem B attend to unrelated poem A.
+- [ ] **Sampler class + 藏头诗** (her design, 11-29; do later): new `sample.py` with `class Sampler` (model + tokenizer): `from_checkpoint(path)`, `poem(temperature)`, `acrostic("春夏秋冬")` (constrained decoding: force the head character at the start and after each `，`/`。`; optionally force punctuation after 5/7 chars), `write_samples(path, n)`. `GPT.generate` stays ids-only; `train.py`'s `write_samples` moves to `Sampler`.
 - [ ] **v2b · Titles:** `<T>title</T>poem\n`, titles cut at 16 chars (90% fit), strip `其N`; compare loss on the **body only**.
 
 **Keep in mind: use only when the matching problem shows up** (her rule, 11-29: no fix without a symptom; each is a trade-off worth explaining in interviews)
