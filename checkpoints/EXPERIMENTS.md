@@ -5,6 +5,8 @@ Each run has a folder next to this file: `<name>/train.log` (everything printed:
 
 **Reading the loss:** val loss = average −log(probability of the right next character). Perplexity = e^loss ≈ how many equally likely characters the model is choosing between (vocab = 9,813). Don't compare with Shakespeare's ~1.5: 65 letters vs. 9,813 characters.
 
+**How precise is "best val"?** (measured 11-29 on long10k) It's an average of 50 random batches. One batch varies by ±0.036, so the 50-batch average is good to about **±0.01** (95%). The exact loss over the whole val set (1.04M tokens) was 4.0730 vs. the logged 4.0726. **Rule: differences under ~0.02 between runs are noise; trust only bigger gaps.**
+
 ## Summary
 
 | # | Run | Change vs. reference | Params | Steps | Best val | Perplexity | Gap @end | Hardware | Verdict |
