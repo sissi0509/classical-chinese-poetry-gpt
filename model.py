@@ -36,13 +36,16 @@ class CausalSelfAttention(nn.Module):
         self.c_proj = nn.Linear(cfg.n_embd, cfg.n_embd)
         self.resid_drop = nn.Dropout(cfg.dropout)
 
-    def forward(self, x):
+    def forward(self, x, attn_mask=None):
         B, T, C = x.shape
         q, k, v = self.c_attn(x).split(C, dim=2)
         # (B, T, C) -> (B, T, n_head, head_size) -> (B, n_head, T, head_size): heads become a batch dimension
         q, k, v = (t.view(B, T, self.n_head, C // self.n_head).transpose(1, 2) for t in (q, k, v))
-        y = F.scaled_dot_product_attention(q, k, v, is_causal=True,
-                                           dropout_p=self.dropout if self.training else 0.0)
+        drop = self.dropout if self.training else 0.0
+        if attn_mask is None:      # plain causal: look at earlier positions only
+            y = F.scaled_dot_product_attention(q, k, v, is_causal=True, dropout_p=drop)
+        else:                      # custom mask (B, 1, T, T), True = may look (e.g. causal AND same poem)
+            y = F.scaled_dot_product_attention(q, k, v, attn_mask=attn_mask, dropout_p=drop)
         y = y.transpose(1, 2).contiguous().view(B, T, C)   # back to (B, T, C) = concatenating the heads
         return self.resid_drop(self.c_proj(y))
 
@@ -63,8 +66,8 @@ class Block(nn.Module):
         self.ln1, self.attn = nn.LayerNorm(cfg.n_embd), CausalSelfAttention(cfg)
         self.ln2, self.mlp = nn.LayerNorm(cfg.n_embd), MLP(cfg)
 
-    def forward(self, x):
-        x = x + self.attn(self.ln1(x))   # "communication": tokens look at earlier tokens
+    def forward(self, x, attn_mask=None):
+        x = x + self.attn(self.ln1(x), attn_mask)   # "communication": tokens look at earlier tokens
         x = x + self.mlp(self.ln2(x))    # "computation": each token thinks on its own
         return x
 
@@ -90,13 +93,15 @@ class GPT(nn.Module):
         if isinstance(module, nn.Linear) and module.bias is not None:
             nn.init.zeros_(module.bias)
 
-    def forward(self, token_ids, targets=None):
+    def forward(self, token_ids, targets=None, attn_mask=None, pos=None):
         # token_ids: (B, T) character ids = B windows of T characters; targets: the same, shifted by one
+        # attn_mask (B, 1, T, T) and pos (B, T): optional, for document masking (default: causal, 0…T-1)
         B, T = token_ids.shape
-        pos = torch.arange(T, device=token_ids.device)
+        if pos is None:
+            pos = torch.arange(T, device=token_ids.device)
         x = self.drop(self.wte(token_ids) + self.wpe(pos))
         for block in self.blocks:
-            x = block(x)
+            x = block(x, attn_mask)
         logits = self.lm_head(self.ln_f(x))
         loss = None
         if targets is not None:

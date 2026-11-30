@@ -15,6 +15,7 @@ Writes checkpoints/<name>/: ckpt.pt (best val loss), log.csv, samples.txt
 import argparse
 import csv
 import math
+import subprocess
 import time
 from pathlib import Path
 
@@ -58,6 +59,9 @@ def parse_args():
     ap.add_argument("--tie-weights", action="store_true")
     ap.add_argument("--seed", type=int, default=1337)
     ap.add_argument("--require-cuda", action="store_true", help="stop if no NVIDIA GPU (cluster runs)")
+    ap.add_argument("--data-mode", choices=("packed", "padded", "docmask"), default="packed",
+                    help="packed = random windows over all poems joined (v1); padded = one poem per row, "
+                         "<BOS> + poem + <PAD>s; docmask = packed windows, attention + positions reset at each poem")
     return ap.parse_args()
 
 
@@ -71,6 +75,49 @@ def get_batch(data, batch_size, block_size, device):
     x = torch.stack([data[i:i + block_size] for i in starts])
     y = torch.stack([data[i + 1:i + block_size + 1] for i in starts])
     return x.to(device), y.to(device)
+
+
+def build_padded(poems, tok, bos_id, pad_id, row_len=66):
+    """One poem per row: <BOS> + poem text (ending in "\n") + <PAD>s up to row_len. -> (num_poems, row_len)."""
+    rows = torch.full((len(poems), row_len), pad_id, dtype=torch.long)
+    for i, poem in enumerate(poems):
+        ids = [bos_id] + tok.encode(poem_to_text(poem))
+        if len(ids) > row_len:
+            raise ValueError(f"poem {i} needs {len(ids)} tokens, row_len is {row_len}")
+        rows[i, :len(ids)] = torch.tensor(ids)
+    return rows
+
+
+def get_padded_batch(rows, batch_size, pad_id, device):
+    """Pick batch_size random poems (rows). x = row without its last token, y = row shifted by one;
+    targets that are <PAD> become -100, which cross_entropy ignores."""
+    r = rows[torch.randint(len(rows), (batch_size,))]
+    x, y = r[:, :-1], r[:, 1:].clone()
+    y[y == pad_id] = -100
+    return x.to(device), y.to(device)
+
+
+def doc_mask_and_positions(x, sep_id):
+    """For packed windows x (B, T): every sep ("\n") opens a new poem.
+    mask (B, 1, T, T): position i may look at j only if j <= i AND both are in the same poem.
+    pos (B, T): position inside the poem (0 at the "\n"), so wpe means "position in the poem"."""
+    B, T = x.shape
+    is_start = x == sep_id
+    poem_no = torch.cumsum(is_start.long(), dim=1)                     # which poem each position belongs to
+    idx = torch.arange(T, device=x.device).expand(B, T)
+    poem_start = torch.cummax(torch.where(is_start, idx, torch.zeros_like(idx)), dim=1).values
+    pos = idx - poem_start
+    same_poem = poem_no[:, :, None] == poem_no[:, None, :]
+    causal = torch.tril(torch.ones(T, T, dtype=torch.bool, device=x.device))
+    return (same_poem & causal).unsqueeze(1), pos
+
+
+def git_commit():
+    try:
+        return subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True,
+                              check=True).stdout.strip()
+    except Exception:
+        return "unknown"
 
 
 def log_line(path, message):
@@ -90,32 +137,54 @@ class Trainer:
         self.out.mkdir(parents=True, exist_ok=True)
         (self.out / "train.log").write_text("", encoding="utf-8")   # start a fresh log for this run
         self.log(f"run {args.name}: {vars(args)}")                    # every setting, for reproducing the run
+        self.log(f"code: git commit {git_commit()}")
 
         # data: the split made by prepare_data.py (the test set is not used here)
         train_poems, val_poems, test_poems = load_split()
         self.tok = CharTokenizer.load("data/vocab.json")
-        self.data = {name: torch.tensor(self.tok.encode("".join(poem_to_text(p) for p in part)), dtype=torch.long)
-                     for name, part in (("train", train_poems), ("val", val_poems))}
+        self.newline = self.tok.stoi["\n"]
+        vocab_size, block_size, self.special = self.tok.vocab_size, args.block_size, None
+        parts = (("train", train_poems), ("val", val_poems))
+        if args.data_mode == "padded":
+            # two extra ids after the real vocabulary, so every character keeps its old id
+            self.special = {"bos": self.tok.vocab_size, "pad": self.tok.vocab_size + 1}
+            vocab_size += 2
+            self.data = {name: build_padded(part, self.tok, self.special["bos"], self.special["pad"])
+                         for name, part in parts}
+            block_size = self.data["train"].shape[1] - 1                # 66-token rows -> 65 positions
+            sizes = f"rows train/val: {tuple(self.data['train'].shape)} / {tuple(self.data['val'].shape)}"
+        else:
+            self.data = {name: torch.tensor(self.tok.encode("".join(poem_to_text(p) for p in part)),
+                                            dtype=torch.long) for name, part in parts}
+            sizes = f"tokens train/val: {len(self.data['train']):,} / {len(self.data['val']):,}"
         if self.device == "cuda":
             self.log(f"GPU: {torch.cuda.get_device_name(0)}")
         self.log(f"poems train/val/test: {len(train_poems):,} / {len(val_poems):,} / {len(test_poems):,}   "
-              f"tokens train/val: {len(self.data['train']):,} / {len(self.data['val']):,}   device: {self.device}")
+                 f"{sizes}   data mode: {args.data_mode}   device: {self.device}")
 
         # model + optimizer
-        self.cfg = GPTConfig(vocab_size=self.tok.vocab_size, block_size=args.block_size, n_layer=args.n_layer,
+        self.cfg = GPTConfig(vocab_size=vocab_size, block_size=block_size, n_layer=args.n_layer,
                              n_head=args.n_head, n_embd=args.n_embd, dropout=args.dropout,
                              tie_weights=args.tie_weights)
         self.model = GPT(self.cfg).to(self.device)
         n_params = sum(p.numel() for p in self.model.parameters())
         self.log(f"parameters: {n_params / 1e6:.2f}M   tie_weights: {args.tie_weights}   "
-              f"expected step-0 loss ln({self.tok.vocab_size}) = {math.log(self.tok.vocab_size):.2f}")
+              f"expected step-0 loss ln({vocab_size}) = {math.log(vocab_size):.2f}")
         self.optimizer = torch.optim.AdamW(self.model.parameters(), lr=args.lr)
 
     def log(self, message):
         log_line(self.out / "train.log", message)
 
     def get_batch(self, split):
-        return get_batch(self.data[split], self.args.batch_size, self.args.block_size, self.device)
+        """-> x, y, extra: extra holds the model's optional inputs (attn_mask, pos) for docmask, else {}."""
+        if self.args.data_mode == "padded":
+            x, y = get_padded_batch(self.data[split], self.args.batch_size, self.special["pad"], self.device)
+            return x, y, {}
+        x, y = get_batch(self.data[split], self.args.batch_size, self.args.block_size, self.device)
+        if self.args.data_mode == "docmask":
+            mask, pos = doc_mask_and_positions(x, self.newline)
+            return x, y, {"attn_mask": mask, "pos": pos}
+        return x, y, {}
 
     @torch.no_grad()
     def estimate_loss(self):
@@ -125,7 +194,8 @@ class Trainer:
         for split in ("train", "val"):
             losses = torch.zeros(self.args.eval_iters)
             for k in range(self.args.eval_iters):
-                _, loss = self.model(*self.get_batch(split))
+                x, y, extra = self.get_batch(split)
+                _, loss = self.model(x, y, **extra)
                 losses[k] = loss.item()
             result[split] = losses.mean().item()
         self.model.train()
@@ -133,7 +203,8 @@ class Trainer:
 
     def save_checkpoint(self, step, val_loss):
         torch.save({"model": self.model.state_dict(), "config": self.cfg.__dict__, "step": step,
-                    "val_loss": val_loss, "args": vars(self.args)}, self.out / "ckpt.pt")
+                    "val_loss": val_loss, "args": vars(self.args), "special": self.special},
+                   self.out / "ckpt.pt")
 
     def fit(self):
         """The training loop: every eval_interval steps log the losses and keep the best checkpoint."""
@@ -154,7 +225,8 @@ class Trainer:
                     self.save_checkpoint(step, best_val)
             if step == args.max_iters:
                 break
-            _, loss = self.model(*self.get_batch("train"))
+            x, y, extra = self.get_batch("train")
+            _, loss = self.model(x, y, **extra)
             self.optimizer.zero_grad(set_to_none=True)
             loss.backward()
             self.optimizer.step()
@@ -166,7 +238,7 @@ class Trainer:
     def write_samples(self, n=10):
         """Write n poems from the best checkpoint to samples.txt (via Sampler, which also does acrostics)."""
         self.model.load_state_dict(torch.load(self.out / "ckpt.pt", map_location=self.device)["model"])
-        samples = Sampler(self.model, self.tok, self.device).write_samples(self.out / "samples.txt", n)
+        samples = Sampler(self.model, self.tok, self.device, self.special).write_samples(self.out / "samples.txt", n)
         self.log("samples:\n" + "\n".join(samples))
 
 

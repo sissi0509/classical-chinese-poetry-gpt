@@ -18,23 +18,27 @@ from tokenizer import CharTokenizer
 
 
 class Sampler:
-    def __init__(self, model, tok, device="cpu"):
+    def __init__(self, model, tok, device="cpu", special=None):
         self.model = model.to(device).eval()      # dropout off
-        self.tok = tok
         self.device = device
         self.newline, self.comma, self.period = (tok.stoi[c] for c in "\n，。")
+        self.start, self.never = self.newline, ()
+        if special:                               # padded models: start from <BOS>, never write <BOS>/<PAD>
+            tok = CharTokenizer(tok.chars + ["", ""])    # their ids decode to nothing
+            self.start, self.never = special["bos"], (special["bos"], special["pad"])
+        self.tok = tok
 
     @classmethod
     def from_checkpoint(cls, path, vocab="data/vocab.json", device="cpu"):
         ckpt = torch.load(path, map_location=device, weights_only=False)
         model = GPT(GPTConfig(**ckpt["config"]))
         model.load_state_dict(ckpt["model"])
-        return cls(model, CharTokenizer.load(vocab), device)
+        return cls(model, CharTokenizer.load(vocab), device, ckpt.get("special"))
 
     @torch.no_grad()
     def poem(self, temperature=1.0, max_new_tokens=100):
-        """One poem: start after "\\n", let the model write until it writes "\\n"."""
-        start = torch.tensor([[self.newline]], device=self.device)
+        """One poem: start after "\\n" (or <BOS>), let the model write until it writes "\\n"."""
+        start = torch.tensor([[self.start]], device=self.device)
         ids = self.model.generate(start, max_new_tokens, temperature, stop_token=self.newline)[0, 1:].tolist()
         return self.tok.decode(ids).strip()
 
@@ -44,6 +48,7 @@ class Sampler:
         x = torch.tensor([ids[-self.model.cfg.block_size:]], device=self.device)
         logits, _ = self.model(x)
         logits = logits[0, -1] / temperature
+        banned = tuple(banned) + self.never
         if banned:
             logits[list(banned)] = float("-inf")    # probability 0 after softmax
         return torch.multinomial(F.softmax(logits, dim=-1), num_samples=1).item()
@@ -54,7 +59,7 @@ class Sampler:
         punctuation are forced; the model samples only the other line_len - 1 characters of each line."""
         head_ids = self.tok.encode(head)            # ValueError if a character is not in the vocabulary
         no_punct = (self.newline, self.comma, self.period)
-        ids = [self.newline]
+        ids = [self.start]
         for i, h in enumerate(head_ids):
             ids.append(h)                           # forced: the head character
             for _ in range(line_len - 1):

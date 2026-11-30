@@ -46,3 +46,14 @@ def test_write_samples_writes_one_poem_per_line(tmp_path):
     samples = make_sampler().write_samples(path, n=3, max_new_tokens=10)
     assert len(samples) == 3
     assert path.read_text(encoding="utf-8") == "\n".join(samples) + "\n"
+
+
+def test_padded_model_starts_from_bos_and_never_writes_specials():
+    torch.manual_seed(0)
+    tok = CharTokenizer(list("\n，。春夏秋冬山水月风花云雨"))
+    special = {"bos": tok.vocab_size, "pad": tok.vocab_size + 1}
+    model = GPT(GPTConfig(vocab_size=tok.vocab_size + 2, block_size=64, n_layer=1, n_head=1, n_embd=8))
+    s = Sampler(model, tok, device="cpu", special=special)
+    assert s.start == special["bos"]
+    poem = s.acrostic("春夏秋冬", line_len=5)
+    assert re.fullmatch(r"([^，。\n]{5}，[^，。\n]{5}。){2}", poem)   # specials decode to nothing, so form is exact

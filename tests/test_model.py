@@ -74,3 +74,26 @@ def test_manual_attention_equals_fused_sdpa():
     q, k, v = (torch.randn(2, 6, 8, 64) for _ in range(3))         # (B, n_head, T, head_size)
     fused = F.scaled_dot_product_attention(q, k, v, is_causal=True)
     assert torch.allclose(manual_causal_attention(q, k, v), fused, atol=1e-5)
+
+
+def test_attn_mask_isolates_poems_in_one_window():
+    """With a document mask, the second poem's outputs don't depend on the first poem at all."""
+    from train import doc_mask_and_positions
+    torch.manual_seed(0)
+    model = GPT(GPTConfig(vocab_size=20, block_size=16, n_layer=2, n_head=2, n_embd=16, dropout=0.0))
+    sep = 0
+    a = torch.tensor([[5, 6, 7, sep, 9, 10, 11, 12]])
+    b = torch.tensor([[13, 14, 15, sep, 9, 10, 11, 12]])     # different first poem, same second poem
+    la, _ = model(a, **dict(zip(("attn_mask", "pos"), doc_mask_and_positions(a, sep))))
+    lb, _ = model(b, **dict(zip(("attn_mask", "pos"), doc_mask_and_positions(b, sep))))
+    assert torch.allclose(la[0, 3:], lb[0, 3:], atol=1e-6)
+    assert not torch.allclose(la[0, :3], lb[0, :3])
+
+
+def test_attn_mask_with_one_poem_equals_plain_causal():
+    from train import doc_mask_and_positions
+    torch.manual_seed(0)
+    model = GPT(GPTConfig(vocab_size=20, block_size=16, n_layer=2, n_head=2, n_embd=16, dropout=0.0))
+    x = torch.tensor([[0, 5, 6, 7, 8, 9]])                    # starts with the separator, no other one
+    mask, pos = doc_mask_and_positions(x, 0)
+    assert torch.allclose(model(x, attn_mask=mask, pos=pos)[0], model(x)[0], atol=1e-6)
