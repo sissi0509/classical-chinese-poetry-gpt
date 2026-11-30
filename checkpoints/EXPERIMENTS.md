@@ -15,23 +15,33 @@ Each run has a folder next to this file: `<name>/train.log` (everything printed:
 | 2 | **baseline-gpu** | same, school GPU | 18.23M | 5,000 | **4.2241** | 68 | 0.131 | V100, 0.085 s/step | **reference**; matches the Mac run |
 | 3 | tied | `--tie-weights` | 14.46M | 5,000 | 4.2595 | 71 | 0.110 | T4, 0.268 s/step | less overfitting, but slower learning → keep off |
 | 4 | **long10k** | `--max-iters 10000` | 18.23M | 10,000 | **4.0726** | **59** | 0.220 | T4, 0.267 s/step | **more training helps** (−0.15); still improving at 10k; gap growing |
-| 5 | long20k | `--max-iters 20000` | 18.23M | 20,000 | *running* | | | | where does val stop improving? |
+| 5 | **long20k** | `--max-iters 20000` | 18.23M | 20,000 | **4.0053** (step 19,250) | **55** | 0.367 | T4, 0.268 s/step | **val plateaus ≈ 4.01 from ~16k**; gap still growing → best so far, but more steps alone won't help much |
 
 ## Loss curves (train / val)
 
-| Step | baseline-gpu | tied | long10k |
-|---|---|---|---|
-| 0 | 9.274 / 9.275 | 9.273 / 9.273 | 9.274 / 9.275 |
-| 1000 | 5.037 / 5.065 | 5.158 / 5.178 | 5.046 / 5.073 |
-| 2000 | 4.593 / 4.645 | 4.679 / 4.717 | 4.604 / 4.654 |
-| 3000 | 4.348 / 4.424 | 4.454 / 4.517 | 4.343 / 4.417 |
-| 4000 | 4.200 / 4.297 | 4.297 / 4.377 | 4.197 / 4.293 |
-| 5000 | 4.093 / 4.224 | 4.149 / 4.260 | 4.093 / 4.222 |
-| 6000 | | | 4.035 / 4.175 |
-| 7000 | | | 3.977 / 4.140 |
-| 8000 | | | 3.928 / 4.117 |
-| 9000 | | | 3.895 / 4.094 |
-| 10000 | | | 3.853 / 4.073 |
+| Step | baseline-gpu | tied | long10k | long20k |
+|---|---|---|---|---|
+| 0 | 9.274 / 9.275 | 9.273 / 9.273 | 9.274 / 9.275 | 9.274 / 9.275 |
+| 1000 | 5.037 / 5.065 | 5.158 / 5.178 | 5.046 / 5.073 | 5.046 / 5.073 |
+| 2000 | 4.593 / 4.645 | 4.679 / 4.717 | 4.604 / 4.654 | 4.604 / 4.654 |
+| 3000 | 4.348 / 4.424 | 4.454 / 4.517 | 4.343 / 4.417 | 4.343 / 4.417 |
+| 4000 | 4.200 / 4.297 | 4.297 / 4.377 | 4.197 / 4.293 | 4.197 / 4.293 |
+| 5000 | 4.093 / 4.224 | 4.149 / 4.260 | 4.093 / 4.222 | 4.093 / 4.222 |
+| 6000 | | | 4.035 / 4.175 | 4.035 / 4.175 |
+| 7000 | | | 3.977 / 4.140 | 3.977 / 4.140 |
+| 8000 | | | 3.928 / 4.117 | 3.928 / 4.117 |
+| 9000 | | | 3.895 / 4.094 | 3.895 / 4.094 |
+| 10000 | | | 3.853 / 4.073 | 3.853 / 4.073 |
+| 11000 | | | | 3.822 / 4.066 |
+| 12000 | | | | 3.786 / 4.051 |
+| 13000 | | | | 3.781 / 4.046 |
+| 14000 | | | | 3.750 / 4.027 |
+| 15000 | | | | 3.725 / 4.037 |
+| 16000 | | | | 3.711 / 4.012 |
+| 17000 | | | | 3.696 / 4.015 |
+| 18000 | | | | 3.678 / 4.022 |
+| 19000 | | | | 3.666 / 4.007 |
+| 20000 | | | | 3.639 / 4.007 |
 
 ## Run notes
 
@@ -62,6 +72,10 @@ Each run has a folder next to this file: `<name>/train.log` (everything printed:
 - > 窄染深青有异花，不容人换蘂珠葩。芦花两岸临溪岸，晚泊人家不要家。
 
 ### 5 · long20k (11-29)
-`ARGS="--name long20k --max-iters 20000"` · job 12240360 (2 h limit)
+`ARGS="--name long20k --max-iters 20000"` · 89 min (T4) · job 12240360 · `train.log` = the cluster output
 - Question: at 10k, val was still falling (−0.021 per 1k steps) while the gap grew to 0.22. Where does val stop improving, and does the growing gap start to hurt?
-- Prediction (Claude): best val ≈ 3.98–4.02 somewhere around 15k–20k; gap > 0.35. If val turns up before 20k, the next lever is dropout 0.3.
+- Prediction (Claude): best val ≈ 3.98–4.02 around 15k–20k; gap > 0.35. Actual: best **4.0053 at step 19,250**; gap **0.367** at 20k. Both inside the prediction.
+- First 10k identical to long10k (same seed, same T4).
+- **Plateau:** 16k → 20k val = 4.012, 4.015, 4.022, 4.007, 4.007, all within the ±0.01 noise. Real gains stop around 16k; 10k → 20k bought only −0.067 in total.
+- Train loss keeps falling (3.85 → 3.64) while val stalls → the extra steps mostly go into memorizing. This is the symptom from the "keep in mind" table: **dropout 0.3** is now justified; a bigger model is not (it would memorize faster).
+- > 邦楚皆自切，瘴乡殊未齐。西风吹雁落，野色动人西。远口屯云快，残年望雪迷。青山八千里，无路曳归蹄。
