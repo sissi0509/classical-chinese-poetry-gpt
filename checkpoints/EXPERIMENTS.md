@@ -17,6 +17,8 @@ Each run has a folder next to this file: `<name>/train.log` (everything printed:
 | 4 | **long10k** | `--max-iters 10000` | 18.23M | 10,000 | **4.0726** | **59** | 0.220 | T4, 0.267 s/step | **more training helps** (−0.15); still improving at 10k; gap growing |
 | 5 | **long20k** | `--max-iters 20000` | 18.23M | 20,000 | **4.0053** (step 19,250) | **55** | 0.367 | T4, 0.268 s/step | **val plateaus ≈ 4.01 from ~16k**; gap still growing → best so far, but more steps alone won't help much |
 | 6 | drop03-20k | `--dropout 0.3` (vs. long20k) | 18.23M | 20,000 | 4.0521 (step 19,250) | 58 | **0.273** | V100, 0.083 s/step | gap smaller (0.367 → 0.273), but val **worse by 0.047** (beyond the ±0.01 noise) → keep 0.2 at this length |
+| 7 | pad-20k | `--data-mode padded --batch-size 124` (vs. long20k) | 18.20M | 20,000 | *running* | | | | v2: one poem per row |
+| 8 | docmask-20k | `--data-mode docmask` (vs. long20k) | 18.23M | 20,000 | *running* | | | | v3: attention + positions reset per poem |
 
 ## Loss curves (train / val)
 
@@ -97,3 +99,12 @@ Each run has a folder next to this file: `<name>/train.log` (everything printed:
 - Same pattern as tied (run 3): a regularizer shrinks the gap but slows learning, and at 20k steps the slowdown costs more than the overfitting saves. Unlike long20k, val is still falling at the end (16k → 20k: −0.015), so 0.3 might catch up with much longer training (40k+), which is expensive.
 - Takeaway: two different regularizers both made val worse → the model isn't overfitting *badly* yet; val ≈ 4.0 may be close to what this data + 18M model can reach. Bigger gains likely need a different setup (padding / document masking, titles) rather than more tuning of these knobs.
 - > 两岸秋风起荻花，一汀丛菊又芦花。莫将风雪重重煖，二月江山酿酒家。
+
+### 7 · pad-20k (11-29) · v2
+`ARGS="--name pad-20k --data-mode padded --batch-size 124 --max-iters 20000"` · V100 · job 12245175 · code a1365c8
+- One poem per row: `<BOS>` + poem + `\n` + `<PAD>`s (66 tokens → 65 positions); pad targets ignored. 124 rows × 65 ≈ 8,060 positions per step (long20k: 8,192), but only ~70% are real characters.
+- Caveat when comparing val with long20k: padded val always has a poem's full context; packed windows often start mid-poem. Differences ≈ 0.02 mean little; look at the trend and the samples.
+
+### 8 · docmask-20k (11-29) · v3
+`ARGS="--name docmask-20k --data-mode docmask --max-iters 20000"` · V100 · job 12245176 · code a1365c8
+- Packed 128-char windows like v1, but attention = causal AND same poem, and positions restart at each `\n`. No wasted compute; a window's first poem still starts mid-way.
