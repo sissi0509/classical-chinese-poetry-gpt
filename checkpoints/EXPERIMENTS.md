@@ -17,8 +17,8 @@ Each run has a folder next to this file: `<name>/train.log` (everything printed:
 | 4 | **long10k** | `--max-iters 10000` | 18.23M | 10,000 | **4.0726** | **59** | 0.220 | T4, 0.267 s/step | **more training helps** (−0.15); still improving at 10k; gap growing |
 | 5 | **long20k** | `--max-iters 20000` | 18.23M | 20,000 | **4.0053** (step 19,250) | **55** | 0.367 | T4, 0.268 s/step | **val plateaus ≈ 4.01 from ~16k**; gap still growing → best so far, but more steps alone won't help much |
 | 6 | drop03-20k | `--dropout 0.3` (vs. long20k) | 18.23M | 20,000 | 4.0521 (step 19,250) | 58 | **0.273** | V100, 0.083 s/step | gap smaller (0.367 → 0.273), but val **worse by 0.047** (beyond the ±0.01 noise) → keep 0.2 at this length |
-| 7 | pad-20k | `--data-mode padded --batch-size 124` (vs. long20k) | 18.20M | 20,000 | 3.9303 (step 18,750) ⚠️ | 51 | 0.398 | V100, 0.085 s/step | lowest val so far (−0.075), **but not a fair comparison** (every position sees its poem from the start); plateau ≈3.94 from ~15k; 10/10 samples in form → needs a fair per-poem eval |
-| 8 | **docmask-20k** | `--data-mode docmask` (vs. long20k) | 18.23M | 20,000 | **3.9823** (step 20,000) | **54** | 0.401 | V100, 0.086 s/step | **better than long20k at every checkpoint** (−0.06 early, −0.023 at the end, just past the noise); still falling at 20k; 9/10 samples in form |
+| 7 | pad-20k | `--data-mode padded --batch-size 124` (vs. long20k) | 18.20M | 20,000 | 3.9303 (step 18,750) ⚠️ | 51 | 0.398 | V100, 0.085 s/step | looked best (−0.075) but the test was easier: **fair per-poem eval = 3.9376, a tie with long20k (3.9337)**; plateau ≈3.94 from ~15k; 10/10 samples in form |
+| 8 | **docmask-20k** | `--data-mode docmask` (vs. long20k) | 18.23M | 20,000 | **3.9823** (step 20,000) | **54** | 0.401 | V100, 0.086 s/step | **best layout**: ahead of long20k at every checkpoint; **fair per-poem eval 3.9075 vs 3.9337 (−0.026)**; still falling at 20k; 9/10 samples in form |
 
 ## Loss curves (train / val)
 
@@ -133,4 +133,18 @@ Each run has a folder next to this file: `<name>/train.log` (everything printed:
 - Samples: 9/10 correct form; one broken (`缄封开府近严宸，未把家书报克宾。我，公私看一人。`: a 1-character line).
 - > 紫陌鲜风上苑西，真仙凡事总忘机。两河秋菊年年有，一院山花日夜飞。门外少年曾到此，城头今日独吟归。长亭此日悠悠地，回首高城万事非。
 
-**Takeaway after runs 7–8:** both layouts beat v1 packing. Document masking: small but real (−0.025, fair comparison). Padding: looks bigger (−0.075), but part of that is an easier test. Next: a fair per-poem eval of all three, before choosing the layout for titles (v2b).
+## Fair per-poem eval (11-30) · `evaluate.py`
+
+`.venv/bin/python evaluate.py checkpoints/long20k/ckpt.pt checkpoints/pad-20k/ckpt.pt checkpoints/docmask-20k/ckpt.pt` · Mac (mps), 4 min · same test for all three: **every val poem on its own row, scored from its first character to its closing `\n`**; packed/docmask models start from `\n`, padded from `<BOS>`. Exact: all 22,617 val poems, 1,044,785 characters (no random batches → no ±0.01 sampling noise).
+
+| Run | Training-time val (random windows / rows) | **Per-poem val (fair)** | Perplexity | vs. long20k |
+|---|---|---|---|---|
+| long20k (packed) | 4.0053 | **3.9337** | 51.1 | — |
+| pad-20k (padded) | 3.9303 | **3.9376** | 51.3 | +0.004 → **tie** |
+| docmask-20k | 3.9823 | **3.9075** | 49.8 | **−0.026 → better** |
+
+- **Padding's lead was the easier test.** Given the same test, pad-20k = long20k. Mid-poem cuts cost the packed models ~0.07 in their training-time val (long20k: 4.005 → 3.934).
+- **Document masking is the real win**: −0.026 on the exact test, and ahead at every training checkpoint.
+- Not yet measured: run-to-run variation from a different seed. One run each, so −0.026 is likely but not proven beyond seed luck.
+
+**Takeaway after runs 7–8 + fair eval:** document masking is the better layout (−0.026, fair test); padding ties packing once all are tested the same way. Docmask = the layout to build titles (v2b) on.
