@@ -17,8 +17,8 @@ Each run has a folder next to this file: `<name>/train.log` (everything printed:
 | 4 | **long10k** | `--max-iters 10000` | 18.23M | 10,000 | **4.0726** | **59** | 0.220 | T4, 0.267 s/step | **more training helps** (−0.15); still improving at 10k; gap growing |
 | 5 | **long20k** | `--max-iters 20000` | 18.23M | 20,000 | **4.0053** (step 19,250) | **55** | 0.367 | T4, 0.268 s/step | **val plateaus ≈ 4.01 from ~16k**; gap still growing → best so far, but more steps alone won't help much |
 | 6 | drop03-20k | `--dropout 0.3` (vs. long20k) | 18.23M | 20,000 | 4.0521 (step 19,250) | 58 | **0.273** | V100, 0.083 s/step | gap smaller (0.367 → 0.273), but val **worse by 0.047** (beyond the ±0.01 noise) → keep 0.2 at this length |
-| 7 | pad-20k | `--data-mode padded --batch-size 124` (vs. long20k) | 18.20M | 20,000 | *running* | | | | v2: one poem per row |
-| 8 | docmask-20k | `--data-mode docmask` (vs. long20k) | 18.23M | 20,000 | *running* | | | | v3: attention + positions reset per poem |
+| 7 | pad-20k | `--data-mode padded --batch-size 124` (vs. long20k) | 18.20M | 20,000 | 3.9303 (step 18,750) ⚠️ | 51 | 0.398 | V100, 0.085 s/step | lowest val so far (−0.075), **but not a fair comparison** (every position sees its poem from the start); plateau ≈3.94 from ~15k; 10/10 samples in form → needs a fair per-poem eval |
+| 8 | **docmask-20k** | `--data-mode docmask` (vs. long20k) | 18.23M | 20,000 | **3.9823** (step 20,000) | **54** | 0.401 | V100, 0.086 s/step | **better than long20k at every checkpoint** (−0.06 early, −0.023 at the end, just past the noise); still falling at 20k; 9/10 samples in form |
 
 ## Loss curves (train / val)
 
@@ -104,7 +104,33 @@ Each run has a folder next to this file: `<name>/train.log` (everything printed:
 `ARGS="--name pad-20k --data-mode padded --batch-size 124 --max-iters 20000"` · V100 · job 12245372 (account x.zhao1; first submit 12245175 on zhao.xi6 waited in the queue and was cancelled) · code a1365c8
 - One poem per row: `<BOS>` + poem + `\n` + `<PAD>`s (66 tokens → 65 positions); pad targets ignored. 124 rows × 65 ≈ 8,060 positions per step (long20k: 8,192), but only ~70% are real characters.
 - Caveat when comparing val with long20k: padded val always has a poem's full context; packed windows often start mid-poem. Differences ≈ 0.02 mean little; look at the trend and the samples.
+- First submit (job 12245175 on zhao.xi6) waited ~3 h in the queue at low priority; resubmitted on x.zhao1, started in 22 min. 30 min run.
+- Result: best val **3.9303** at step 18,750 (last 3.9404), gap 0.398. Lower than long20k at every checkpoint, by −0.12 at 1k and −0.075 at the end.
+- **Why this number flatters padding:** a packed window starts at a random point, so the first characters of a mid-poem cut are predicted with almost no context (hard), and the loss averages over them. Every padded position has its poem from `<BOS>` on (easier). So part of the −0.075 is an easier test, not a better model. And padding learned it while seeing **fewer** real characters per step (~70% of the 8,060 positions are real vs. 8,192 in long20k), so the model itself is probably at least as good.
+- Plateau like long20k: 15k → 20k val = 3.947, 3.949, 3.945, 3.944, 3.944, 3.940 (all inside ±0.01).
+- Fair test still to do: score every val poem from its start (exact, whole val set) with long20k, pad-20k and docmask-20k. Then the three numbers measure the same thing.
+- Samples: 10/10 correct form (long20k also 10/10).
+- > 客路风波际，他乡别恨长。始从离别久，时入梦回长。岳静闻殊浦，江空见夕阳。西罗休独笑，路绝正思乡。
 
 ### 8 · docmask-20k (11-29) · v3
 `ARGS="--name docmask-20k --data-mode docmask --max-iters 20000"` · V100 · job 12245373 (account x.zhao1; first submit 12245176 cancelled) · code a1365c8
 - Packed 128-char windows like v1, but attention = causal AND same poem, and positions restart at each `\n`. No wasted compute; a window's first poem still starts mid-way.
+- Val here **is** comparable with long20k: same packed val windows, same cut-off first poems. The only difference is that a poem can't look at the poem before it, and its positions start at 0.
+- Result: best val **3.9823 at step 20,000** (the last step), gap 0.401.
+
+| step | long20k train / val | pad-20k train / val ⚠️ | docmask-20k train / val | docmask − long20k (val) |
+|---|---|---|---|---|
+| 1000 | 5.046 / 5.073 | 4.931 / 4.951 | 4.984 / 5.013 | −0.060 |
+| 4000 | 4.197 / 4.293 | 4.118 / 4.231 | 4.149 / 4.255 | −0.038 |
+| 8000 | 3.928 / 4.117 | 3.863 / 4.052 | 3.877 / 4.088 | −0.029 |
+| 12000 | 3.786 / 4.051 | 3.704 / 3.982 | 3.734 / 4.027 | −0.024 |
+| 16000 | 3.711 / 4.012 | 3.617 / 3.949 | 3.656 / 3.990 | −0.022 |
+| 20000 | 3.639 / 4.007 | 3.542 / 3.940 | 3.581 / 3.982 | −0.025 |
+
+- Reading: −0.023 at the best checkpoint alone is borderline (noise ±0.01 per run), but docmask is ahead at **all 80** checkpoints, so the gain is real, just small. It's largest early (learns faster: it doesn't waste effort on links between unrelated poems) and settles at ~−0.025.
+- Unlike long20k and pad-20k, val is still drifting down at 20k (16k → 20k: 3.990 → 3.982), so it may gain a little more with longer training.
+- Gap 0.401 vs. 0.367: a bit larger, but val is lower too, so this isn't overfitting that hurts.
+- Samples: 9/10 correct form; one broken (`缄封开府近严宸，未把家书报克宾。我，公私看一人。`: a 1-character line).
+- > 紫陌鲜风上苑西，真仙凡事总忘机。两河秋菊年年有，一院山花日夜飞。门外少年曾到此，城头今日独吟归。长亭此日悠悠地，回首高城万事非。
+
+**Takeaway after runs 7–8:** both layouts beat v1 packing. Document masking: small but real (−0.025, fair comparison). Padding: looks bigger (−0.075), but part of that is an easier test. Next: a fair per-poem eval of all three, before choosing the layout for titles (v2b).
