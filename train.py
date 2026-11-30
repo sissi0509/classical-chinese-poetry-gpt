@@ -21,6 +21,7 @@ from pathlib import Path
 import torch
 
 from model import GPT, GPTConfig
+from sample import Sampler
 from split import load_split
 from tokenizer import CharTokenizer, poem_to_text
 
@@ -163,16 +164,9 @@ class Trainer:
         return best_val
 
     def write_samples(self, n=10):
-        """Write n poems from the best checkpoint to samples.txt (each starts after "\\n", stops at "\\n")."""
+        """Write n poems from the best checkpoint to samples.txt (via Sampler, which also does acrostics)."""
         self.model.load_state_dict(torch.load(self.out / "ckpt.pt", map_location=self.device)["model"])
-        self.model.eval()
-        newline = self.tok.stoi["\n"]
-        samples = []
-        for _ in range(n):
-            start = torch.tensor([[newline]], device=self.device)
-            ids = self.model.generate(start, max_new_tokens=100, stop_token=newline)[0, 1:].tolist()
-            samples.append(self.tok.decode(ids).strip())
-        (self.out / "samples.txt").write_text("\n".join(samples) + "\n", encoding="utf-8")
+        samples = Sampler(self.model, self.tok, self.device).write_samples(self.out / "samples.txt", n)
         self.log("samples:\n" + "\n".join(samples))
 
 

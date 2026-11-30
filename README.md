@@ -72,6 +72,13 @@ Setup once: `.venv/bin/pip install -r requirements-dev.txt`, then open a noteboo
 - `02_model.ipynb`: one poem line through layer 1's attention, line by line; `F.scaled_dot_product_attention` written out in 5 steps; attention heatmaps of the trained model (all heads, layers 1 and 6)
 - `03_train.ipynb`: what `load_split()` and `self.data` hold, `get_batch` windows decoded as text, the 3 lines of learning on a tiny model, val curves of every run
 
+Write poems with a trained model (`sample.py`, class `Sampler`):
+```bash
+.venv/bin/python sample.py checkpoints/long20k/ckpt.pt                                  # normal poems
+.venv/bin/python sample.py checkpoints/long20k/ckpt.pt --head 春夏秋冬 --temperature 0.8  # 藏头诗 (acrostic)
+```
+> 明朝骑马上高低，月满长淮向海西。清唱不随人怨别，风前飞送马蹄嘶。 (head 明月清风)
+
 Results of every training run: **[checkpoints/EXPERIMENTS.md](checkpoints/EXPERIMENTS.md)**.
 
 ### Training on the school GPU (Northeastern Explorer)
