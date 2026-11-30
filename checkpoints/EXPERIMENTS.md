@@ -16,7 +16,7 @@ Each run has a folder next to this file: `<name>/train.log` (everything printed:
 | 3 | tied | `--tie-weights` | 14.46M | 5,000 | 4.2595 | 71 | 0.110 | T4, 0.268 s/step | less overfitting, but slower learning → keep off |
 | 4 | **long10k** | `--max-iters 10000` | 18.23M | 10,000 | **4.0726** | **59** | 0.220 | T4, 0.267 s/step | **more training helps** (−0.15); still improving at 10k; gap growing |
 | 5 | **long20k** | `--max-iters 20000` | 18.23M | 20,000 | **4.0053** (step 19,250) | **55** | 0.367 | T4, 0.268 s/step | **val plateaus ≈ 4.01 from ~16k**; gap still growing → best so far, but more steps alone won't help much |
-| 6 | drop03-20k | `--dropout 0.3` (vs. long20k) | 18.23M | 20,000 | *running* | | | | does more dropout break the plateau? |
+| 6 | drop03-20k | `--dropout 0.3` (vs. long20k) | 18.23M | 20,000 | 4.0521 (step 19,250) | 58 | **0.273** | V100, 0.083 s/step | gap smaller (0.367 → 0.273), but val **worse by 0.047** (beyond the ±0.01 noise) → keep 0.2 at this length |
 
 ## Loss curves (train / val)
 
@@ -82,6 +82,18 @@ Each run has a folder next to this file: `<name>/train.log` (everything printed:
 - > 邦楚皆自切，瘴乡殊未齐。西风吹雁落，野色动人西。远口屯云快，残年望雪迷。青山八千里，无路曳归蹄。
 
 ### 6 · drop03-20k (11-29)
-`ARGS="--name drop03-20k --max-iters 20000 --dropout 0.3"` · job 12242175 · compare with **long20k** (same length, only dropout changed)
+`ARGS="--name drop03-20k --max-iters 20000 --dropout 0.3"` · 28 min (V100) · job 12242175 · compare with **long20k** (same length, only dropout changed)
 - Why: long20k's val plateaued at ≈4.01 from ~16k while train kept falling (gap 0.367) = overfitting that hurts. Her choice: try dropout 0.3 to see a clear pattern.
-- What would count as a win: val keeps improving past 16k and beats 4.0053 by more than the ±0.01 noise; the gap grows more slowly. Risk: underfitting, i.e. val worse at every checkpoint.
+- Win condition was: beat 4.0053 by more than ±0.01 and grow the gap more slowly. Result: gap ✅ smaller, val ❌ worse at **every** checkpoint.
+
+| step | long20k (0.2) train / val / gap | drop03-20k (0.3) train / val / gap |
+|---|---|---|
+| 4000 | 4.197 / 4.293 / 0.096 | 4.386 / 4.462 / 0.076 |
+| 8000 | 3.928 / 4.117 / 0.189 | 4.050 / 4.195 / 0.145 |
+| 12000 | 3.786 / 4.051 / 0.265 | 3.915 / 4.117 / 0.202 |
+| 16000 | 3.711 / 4.012 / 0.301 | 3.846 / 4.067 / 0.221 |
+| 20000 | 3.639 / 4.007 / 0.367 | 3.780 / 4.052 / 0.273 |
+
+- Same pattern as tied (run 3): a regularizer shrinks the gap but slows learning, and at 20k steps the slowdown costs more than the overfitting saves. Unlike long20k, val is still falling at the end (16k → 20k: −0.015), so 0.3 might catch up with much longer training (40k+), which is expensive.
+- Takeaway: two different regularizers both made val worse → the model isn't overfitting *badly* yet; val ≈ 4.0 may be close to what this data + 18M model can reach. Bigger gains likely need a different setup (padding / document masking, titles) rather than more tuning of these knobs.
+- > 两岸秋风起荻花，一汀丛菊又芦花。莫将风雪重重煖，二月江山酿酒家。
