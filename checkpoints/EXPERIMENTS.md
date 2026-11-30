@@ -101,10 +101,10 @@ Each run has a folder next to this file: `<name>/train.log` (everything printed:
 - > 两岸秋风起荻花，一汀丛菊又芦花。莫将风雪重重煖，二月江山酿酒家。
 
 ### 7 · pad-20k (11-29) · v2
-`ARGS="--name pad-20k --data-mode padded --batch-size 124 --max-iters 20000"` · V100 · job 12245175 · code a1365c8
+`ARGS="--name pad-20k --data-mode padded --batch-size 124 --max-iters 20000"` · V100 · job 12245372 (account x.zhao1; first submit 12245175 on zhao.xi6 waited in the queue and was cancelled) · code a1365c8
 - One poem per row: `<BOS>` + poem + `\n` + `<PAD>`s (66 tokens → 65 positions); pad targets ignored. 124 rows × 65 ≈ 8,060 positions per step (long20k: 8,192), but only ~70% are real characters.
 - Caveat when comparing val with long20k: padded val always has a poem's full context; packed windows often start mid-poem. Differences ≈ 0.02 mean little; look at the trend and the samples.
 
 ### 8 · docmask-20k (11-29) · v3
-`ARGS="--name docmask-20k --data-mode docmask --max-iters 20000"` · V100 · job 12245176 · code a1365c8
+`ARGS="--name docmask-20k --data-mode docmask --max-iters 20000"` · V100 · job 12245373 (account x.zhao1; first submit 12245176 cancelled) · code a1365c8
 - Packed 128-char windows like v1, but attention = causal AND same poem, and positions restart at each `\n`. No wasted compute; a window's first poem still starts mid-way.
