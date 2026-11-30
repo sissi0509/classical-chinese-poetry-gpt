@@ -134,7 +134,7 @@ class Trainer:
         torch.save({"model": self.model.state_dict(), "config": self.cfg.__dict__, "step": step,
                     "val_loss": val_loss, "args": vars(self.args)}, self.out / "ckpt.pt")
 
-    def train(self):
+    def fit(self):
         """The training loop: every eval_interval steps log the losses and keep the best checkpoint."""
         args = self.args
         log = open(self.out / "log.csv", "w", newline="")
@@ -180,7 +180,7 @@ def main():
     args = parse_args()
     torch.manual_seed(args.seed)
     trainer = Trainer(args)
-    trainer.train()
+    trainer.fit()
     trainer.write_samples()
 
 
