@@ -1,0 +1,50 @@
+{"id": "J001", "reason": "Lines are mostly real phrases but several don't parse (解颐之乐本无中, 斲盆才㶁㶁) and 松 repeats; topic wanders from building to sons to guests.", "recognised": false, "sense": 4, "coherence": 3, "imagery": 4, "feeling": 3}
+{"id": "J002", "reason": "Readable reclusive-move poem with decent middle couplets, though 逋鱼 is odd and the ending (卖得白苹洲) is strange.", "recognised": false, "sense": 6, "coherence": 6, "imagery": 6, "feeling": 5}
+{"id": "J003", "reason": "Tight evening-gaze poem: concrete salt-well smoke and snow peak, war at home and abroad, closing on the traveler with crows.", "recognised": true, "sense": 10, "coherence": 9, "imagery": 9, "feeling": 9}
+{"id": "J004", "reason": "Fragmentary immortal-quest quatrain; first two lines barely parse, the rest are vague stock phrases.", "recognised": false, "sense": 4, "coherence": 4, "imagery": 4, "feeling": 3}
+{"id": "J005", "reason": "Grand courtly praise with garbled lines (注此此功无异策) and an absurd ending about 阿娇; mostly empty rhetoric.", "recognised": false, "sense": 3, "coherence": 3, "imagery": 3, "feeling": 2}
+{"id": "J006", "reason": "Dense allusion-stacking with made-up compounds (翠釜瓢蟠, 搉酤从海); lines barely connect.", "recognised": false, "sense": 3, "coherence": 3, "imagery": 4, "feeling": 3}
+{"id": "J007", "reason": "Sending-off style poem with odd phrases (鹰泪, 有志若为情) and repeated 观...成 lines; drifts.", "recognised": false, "sense": 4, "coherence": 4, "imagery": 4, "feeling": 3}
+{"id": "J008", "reason": "Repeats 边 as rhyme, 机禽寄耳边 is nonsense; no clear scene.", "recognised": false, "sense": 3, "coherence": 3, "imagery": 3, "feeling": 3}
+{"id": "J009", "reason": "Vague praise of a waterfall and a family; 奇奇独爱 and 䌷书地 feel forced, little imagery.", "recognised": false, "sense": 5, "coherence": 4, "imagery": 3, "feeling": 3}
+{"id": "J010", "reason": "Vast lake scene turns elegantly into a plea for office via the fishing metaphor; images and intent merge.", "recognised": true, "sense": 10, "coherence": 10, "imagery": 10, "feeling": 9}
+{"id": "J011", "reason": "Simple, clear exile quatrain contrasting southern early plum with northern spring; restrained feeling.", "recognised": false, "sense": 9, "coherence": 8, "imagery": 6, "feeling": 7}
+{"id": "J012", "reason": "Pompous lines with invented phrasing (势比常疑有会乘, 借建炎蒸); scene and point unclear.", "recognised": false, "sense": 3, "coherence": 3, "imagery": 4, "feeling": 2}
+{"id": "J013", "reason": "Serene path to a hidden study: falling petals carried on fragrant water, deep willows, light on clothes; quiet and exact.", "recognised": true, "sense": 10, "coherence": 9, "imagery": 9, "feeling": 8}
+{"id": "J014", "reason": "Some atmospheric lines but heavy repetition of 无 and a jumble of Daoist and moon allusions; ending is muddled.", "recognised": false, "sense": 4, "coherence": 4, "imagery": 5, "feeling": 3}
+{"id": "J015", "reason": "Lines don't hang together (局面常须课事枢); stock Daoist ending.", "recognised": false, "sense": 3, "coherence": 3, "imagery": 3, "feeling": 3}
+{"id": "J016", "reason": "Opening line is self-contradictory and the Buddhist/carpet references don't parse into a point.", "recognised": false, "sense": 3, "coherence": 3, "imagery": 2, "feeling": 3}
+{"id": "J017", "reason": "Return-home topic is clear and opening couplet works, but middle lines are garbled (静娟蛙黾鸣田字) and the ending jumps.", "recognised": false, "sense": 4, "coherence": 5, "imagery": 5, "feeling": 4}
+{"id": "J018", "reason": "Rhyme word 难 repeated, many lines don't parse; vague melancholy only stated (闲愁).", "recognised": false, "sense": 3, "coherence": 3, "imagery": 3, "feeling": 3}
+{"id": "J019", "reason": "Word salad of place names and abstractions; no scene or sense.", "recognised": false, "sense": 2, "coherence": 2, "imagery": 1, "feeling": 1}
+{"id": "J020", "reason": "Vivid Jiangnan spring sweep ending in temples lost in misty rain, with a quiet historical sigh; first line slightly off.", "recognised": true, "sense": 9, "coherence": 9, "imagery": 9, "feeling": 9}
+{"id": "J021", "reason": "Simple, coherent quatrain: late birds, spring farming, the pond waiting for an absent gardener; understated longing.", "recognised": false, "sense": 9, "coherence": 8, "imagery": 6, "feeling": 7}
+{"id": "J022", "reason": "Readable spring outing images but 频整耳 is odd and the lines are loosely joined.", "recognised": false, "sense": 6, "coherence": 5, "imagery": 6, "feeling": 4}
+{"id": "J023", "reason": "Autumn hermit scene with exact images (ferry sunset, village smoke) and a playful close of drunken friend.", "recognised": true, "sense": 10, "coherence": 9, "imagery": 10, "feeling": 9}
+{"id": "J024", "reason": "Wry, natural official's complaint: bell wakes him, duties, guilty salary, dim candle after court; feeling through detail.", "recognised": false, "sense": 9, "coherence": 9, "imagery": 7, "feeling": 8}
+{"id": "J025", "reason": "Fresh winter-village details (bee hive, ant columns, warming back) build a cozy reclusive scene.", "recognised": false, "sense": 9, "coherence": 8, "imagery": 9, "feeling": 7}
+{"id": "J026", "reason": "Clear frontier-autumn exile poem; moss and willow details, homesickness and illness, ending with a reason not to go.", "recognised": false, "sense": 9, "coherence": 8, "imagery": 7, "feeling": 8}
+{"id": "J027", "reason": "Readable but repetitive (笑, 人 twice as rhyme) and abstract; little imagery.", "recognised": false, "sense": 5, "coherence": 4, "imagery": 3, "feeling": 4}
+{"id": "J028", "reason": "Crane-on-pillar immortal theme hinted but lines connect loosely; ending vague.", "recognised": false, "sense": 5, "coherence": 4, "imagery": 5, "feeling": 4}
+{"id": "J029", "reason": "Bizarre mix of foxes, iron kites, faction purges and tombs; many lines don't parse.", "recognised": false, "sense": 3, "coherence": 2, "imagery": 4, "feeling": 2}
+{"id": "J030", "reason": "Coherent mid-autumn moon poem with moon allusions (hare, toad, raft); readable but conventional.", "recognised": false, "sense": 8, "coherence": 8, "imagery": 6, "feeling": 5}
+{"id": "J031", "reason": "Lines are fragments of bookish vocabulary without working grammar or topic.", "recognised": false, "sense": 2, "coherence": 2, "imagery": 1, "feeling": 1}
+{"id": "J032", "reason": "Homecoming after years away, finding a recluse friend dead and asking how many remain; plain and moving.", "recognised": false, "sense": 9, "coherence": 9, "imagery": 6, "feeling": 9}
+{"id": "J033", "reason": "Repeated words (名, 客, 却) and lines that don't parse; vague court career topic.", "recognised": false, "sense": 3, "coherence": 3, "imagery": 2, "feeling": 2}
+{"id": "J034", "reason": "Lively vignette: cold wind, dashing rider in felt coat, a moonlike tavern girl, a backward smile; vivid and complete.", "recognised": false, "sense": 9, "coherence": 9, "imagery": 9, "feeling": 8}
+{"id": "J035", "reason": "Coherent search-for-recluse quatrain, pine and dragon-sound; ending line slightly forced.", "recognised": false, "sense": 7, "coherence": 7, "imagery": 6, "feeling": 6}
+{"id": "J036", "reason": "Readable cave-temple description with some fresh lines (云生卧龙石, 水入炼丹灶); 天击考 is awkward.", "recognised": false, "sense": 7, "coherence": 7, "imagery": 7, "feeling": 5}
+{"id": "J037", "reason": "Colloquial Chan verse with a deliberate punchline; clear in its own idiom, imagery minimal.", "recognised": false, "sense": 8, "coherence": 7, "imagery": 4, "feeling": 5}
+{"id": "J038", "reason": "Gazing at war-split land, separated brothers, aging and illness, unable to serve; grief through landscape, closes heavily.", "recognised": true, "sense": 10, "coherence": 9, "imagery": 8, "feeling": 10}
+{"id": "J039", "reason": "Starts with a napping image but drifts into unrelated phrases (黄金牛子, 更郡); little coherence.", "recognised": false, "sense": 3, "coherence": 3, "imagery": 3, "feeling": 3}
+{"id": "J040", "reason": "Opaque allusive quatrain; 不敢唐 and 便著罗 don't parse.", "recognised": false, "sense": 3, "coherence": 3, "imagery": 3, "feeling": 2}
+{"id": "J041", "reason": "Aging-autumn mood present, but lines mix unrelated images and phrases (促织朝衫拟调弦) and end weakly.", "recognised": false, "sense": 4, "coherence": 4, "imagery": 4, "feeling": 4}
+{"id": "J042", "reason": "Repeats 红 three times; snow/frost lines contradict the blossom scene.", "recognised": false, "sense": 4, "coherence": 3, "imagery": 4, "feeling": 2}
+{"id": "J043", "reason": "Plum and children start a scene, then lines about poetry and planting don't connect.", "recognised": false, "sense": 4, "coherence": 3, "imagery": 4, "feeling": 3}
+{"id": "J044", "reason": "Send-off topic visible but lines jumble (谁将父母早鹰扬), 乡 repeated, ending contradicts the send-off.", "recognised": false, "sense": 3, "coherence": 3, "imagery": 4, "feeling": 3}
+{"id": "J045", "reason": "Official-in-old-town theme, but rhyme 书 repeats and 牌印灭残书 doesn't parse.", "recognised": false, "sense": 5, "coherence": 5, "imagery": 4, "feeling": 4}
+{"id": "J046", "reason": "Argues that sorrow can be painted, then proves it with old trees and cold clouds over a ruined city; sharp turn.", "recognised": false, "sense": 9, "coherence": 9, "imagery": 8, "feeling": 9}
+{"id": "J047", "reason": "Homeward river journey readable, but 归/飞 repeat, 浮生只种柳 and 关东拥物气 are forced.", "recognised": false, "sense": 6, "coherence": 5, "imagery": 5, "feeling": 5}
+{"id": "J048", "reason": "Shrine poem: heroic opening, achievements, failed heir, and the bitter image of Shu dancers in Wei's palace.", "recognised": true, "sense": 10, "coherence": 10, "imagery": 8, "feeling": 9}
+{"id": "J049", "reason": "Clear parting-music quatrain; red candle and rainy pond night deepen separation sorrow.", "recognised": false, "sense": 9, "coherence": 8, "imagery": 7, "feeling": 8}
+{"id": "J050", "reason": "Opening is fine but middle lines are forced (笔生活, 燕翼方搜物, 江云颇丧身); point blurs.", "recognised": false, "sense": 4, "coherence": 4, "imagery": 3, "feeling": 4}

@@ -54,14 +54,76 @@ Same structure as *Let's build GPT* (token + position embeddings → N × [Layer
 - **Weight tying:** on vs off.
 - **Curated weighting (my idea, v1.5):** sample poems, with curated ×5, vs plain random windows.
 
-## T4 · Form checker
-`check(poem)` scores line length, line count, and rhyme (the last characters of the even lines share a rhyme group, using a 平水韵 table).
-- **Tests:** real poems from the dataset pass · hand-made broken poems fail on the right rule
-- **Review:** Do real Tang poems pass at close to 100%? If not, why (dialect rhyme, rhyme changes over time)?
+## T4 · Form checker (plan approved 11-30; built 11-30: `checker.py`, `preprocess/pingshui.py`, 14 tests)
+Goal: a score for every poem, so models can be compared without anyone judging taste. Real **train** poems are the yardstick: a model is "good at form" when its pass rates get close to the pass rates of real val poems (not 100%: some poems in our data are 古体, which don't follow the tone rules).
 
-## T5 · Samples + results
-Generate 200 poems, score them with the checker, and write the results into the README (form %, my favorite and worst samples, prediction vs. reality).
-- **Review:** What did the model learn first: line length, line count, or rhyme?
+**Data: the 平水韵 table** (`preprocess/pingshui.py` → `data/pingshui.json`)
+- Source: Wikisource 《平水韻》 (public domain; page text CC BY-SA 4.0, credited in SOURCE.md). One page, 106 rhyme groups under 5 headings: 上平聲, 下平聲 (= 平), 上聲, 去聲, 入聲 (= 仄). Each group = a paragraph of characters.
+- Save the raw page to `data/raw/` (gitignored), parse it into `{character: [rhyme groups]}`, e.g. 东 → ["上平一东"]. Tone comes from the heading: 平 or 仄.
+- A character listed in several groups is 多音字 (two readings, e.g. 看 平/仄) → it can match either.
+- The table is traditional; convert with OpenCC t2s like T1. Converting can merge two characters into one (發/髮 → 发); the merged character simply keeps all groups of both.
+- Characters not in the table: "unknown", skipped by the tone checks and counted.
+
+**`checker.py`: `check(poem_text)` → one result per rule** (pass/fail + the reason)
+1. **shape:** 4 or 8 lines, all 5 or all 7 characters, "，。" alternating (the rule we already use in samples).
+2. **rhyme:** the last characters of lines 2, 4, 6, 8 share at least one 平声 rhyme group. Strict 平水韵 (no 邻韵 neighbour groups) to start. Line 1 rhyming is optional and only reported.
+3. **tones (平仄)**, the classic simplified rules "一三五不论，二四六分明":
+   - inside a line: characters 2 and 4 differ (and 4 and 6 differ in 七言);
+   - **对:** in each couplet, line 2's 2nd character is the opposite of line 1's;
+   - **粘:** each new couplet's first line has the same 2nd-character tone as the line before it.
+   - Score = share of these checks that pass; "tones pass" = all pass.
+4. **repeats:** the most often used character and its count (a number to compare, not pass/fail; real poems repeat too, e.g. 叠字).
+
+Not in v1 (keep in mind): 孤平, 三平尾, 拗救 (allowed exceptions), 邻韵. Add only if the real-poem pass rate shows they matter.
+
+**Tests first** (`tests/test_checker.py`)
+- Table: 东 is 平 in 一东; a 入声 character is 仄; a 多音字 has both.
+- Real regulated poems pass all rules: 杜甫《春望》 (五律, rhyme 深/心/金/簪), 王之涣《登鹳雀楼》 (五绝).
+- Same poems, broken on purpose, fail on the right rule: swap a rhyme character → rhyme fails; swap a 2nd character's tone → 对 or 粘 fails; drop a character → shape fails.
+- 《静夜思》 (古绝) passes shape but fails tones (it isn't regulated).
+
+**Built 11-30.** Table: 106 groups, 10,876 characters (simplified + traditional originals) + 61 variants + 15 added by hand. Whole train set (180,926 poems) scored in 8 s:
+
+| train poems | poems | shape | rhyme | tones (all pass) | avg tone score | repeat ≥3 |
+|---|---|---|---|---|---|---|
+| **all** | 180,926 | 100% | **89.0%** | **73.6%** | **0.954** | 3.3% |
+| Tang 五绝 | 3,200 | 100% | 75.0% | 52.8% | 0.876 | 2.7% |
+| Tang 五律 | 11,480 | 100% | 89.5% | 62.2% | 0.942 | 2.5% |
+| Tang 七绝 | 8,472 | 100% | 94.1% | 81.0% | 0.970 | 2.9% |
+| Tang 七律 | 6,560 | 100% | 93.0% | 78.2% | 0.979 | 4.0% |
+| Song 五绝 | 10,296 | 100% | 67.6% | 50.7% | 0.854 | 2.8% |
+| Song 五律 | 36,211 | 100% | 84.9% | 59.9% | 0.921 | 2.5% |
+| Song 七绝 | 57,131 | 100% | 93.1% | 85.1% | 0.977 | 3.0% |
+| Song 七律 | 47,576 | 100% | 91.1% | 77.6% | 0.975 | 4.5% |
+
+- Read 12 failing Tang 七绝 by hand: the failures are real, not checker bugs. Rhyme fails = 仄韵 poems (已/起, 路/步: allowed in 古体, not 近体) or 邻韵 borrowing (聪 东 / 峰 冬). Tone fails = real broken rules (拗句, 失粘).
+- 五言 pass less often: many 五言 in the data are 古体 (no tone rules). 七言 are mostly 近体.
+- **Yardstick for T5:** a model that imitates the train set perfectly should land near rhyme 89%, tones 74%, tone score 0.95.
+
+**Review (original question):** What share of real val poems pass each rule? Tang vs Song, 五言 vs 七言? If a rule fails often on real poems, is it the checker (missing 多音字, conversion errors) or the poems (古体)?
+
+## T5 · Samples + results (plan 11-30)
+- **Real poems first (her idea, 11-30): the train set is the yardstick**, since that's what the models learned to imitate. The checker is only table lookups (no model), so score **all 180,926 train poems**: exact, no sampling noise. Also split by Tang/Song × 五言/七言 × 绝句/律诗.
+- **Then the models:** each model writes 500 poems as **5 batches of 100** (different seeds per batch, the same seeds across models). Report the mean of the 5 batches and their spread, so we can see how much a % moves by chance (her idea: several batches, then average).
+- One table: shape % · rhyme % · tones % (all pass) · average tone score · repeats, per model + the train set. Rough guide: with 500 poems, differences under ~5 points are ties; the batch spread will show the real number.
+- Then README results + favourite/worst samples (for the pinned repo and the LinkedIn post).
+- **Review:** Which rule did the models learn best, and which worst? Does docmask's better loss show up in any rule?
+
+**Results (11-30, `score_samples.py`, 5 batches × 100 per model, seeds 1001–1005, temperature 1.0, on the Mac in ~25 min).** Every rate is out of all poems (a wrong shape or an unknown rhyme character counts as a fail, so train rhyme is 88.1% here, not 89.0%). ± = spread between the 5 batches.
+
+| | poems | shape | rhyme | tones (all pass) | avg tone score | repeat ≥3 | form mix (五绝 五律 七绝 七律) |
+|---|---|---|---|---|---|---|---|
+| **train (yardstick)** | 180,926 | 100% | **88.1%** | **73.6%** | **0.954** | **3.3%** | 7% 26% 36% 30% |
+| long20k | 500 | 98.8 ± 1.1% | 81.6 ± 7.1% | 77.0 ± 3.7% | 0.973 ± 0.005 | 8.2 ± 4.0% | 5% 28% 37% 29% |
+| pad-20k | 500 | 100.0 ± 0.0% | 82.2 ± 7.2% | 71.2 ± 2.9% | 0.960 ± 0.011 | 7.6 ± 4.0% | 8% 27% 39% 26% |
+| docmask-20k | 500 | 99.6 ± 0.5% | 78.6 ± 3.0% | 74.4 ± 3.4% | 0.967 ± 0.009 | 11.6 ± 1.1% | 5% 33% 30% 32% |
+
+- **Learned best: shape and 平仄.** Tones are at or above the train rate: the models copy the majority style (regulated 近体) a little more consistently than the real, mixed data.
+- **Weaker: rhyme** (79–82% vs 88%). The failures are near misses: 3 of 4 rhyme characters agree and one drifts (风/茫/同/翁), or a neighbour group (庐 六鱼 / 厨 七虞 = 邻韵). The model has no rhyme table; it only knows which endings sound alike from co-occurrence.
+- **Worst: repeats** (8–12% vs 3.3%). Typical small-model habit: 年年有几年, 草萋萋 twice.
+- **Between models: a tie.** The batch spread (±3–7 points) is as large as the gaps. docmask's better loss (−0.026) does not show up in form. Loss measures how well a model predicts real poems; form is only a small part of that.
+- Samples: `checkpoints/<run>/t5_samples.jsonl` (seed + poem).
+- **Next (her plan, 11-30):** taste. LLM judge (tested first) → fine-tune on the best poems → DPO with the judge's pairs → maybe real RL later. True distillation (copying the teacher's probabilities) is not possible here: the API hides them, the vocabularies differ, and the teacher isn't better than real Tang poets.
 
 ## v1.5 · Learn from the best (decided 11-28)
 Pretrain on everything (form + language), then **fine-tune on the best poems** (taste). This is the same pattern big LLMs follow: pretrain on the whole web, then fine-tune on curated data. The best set alone (~500 poems ≈ 30k characters) is far too small for training from scratch, since the model would just memorize it.

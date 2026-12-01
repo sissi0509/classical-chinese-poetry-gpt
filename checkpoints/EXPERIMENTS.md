@@ -101,10 +101,10 @@ Each run has a folder next to this file: `<name>/train.log` (everything printed:
 - > 两岸秋风起荻花，一汀丛菊又芦花。莫将风雪重重煖，二月江山酿酒家。
 
 ### 7 · pad-20k (11-29) · v2
-`ARGS="--name pad-20k --data-mode padded --batch-size 124 --max-iters 20000"` · V100 · job 12245372 (account x.zhao1; first submit 12245175 on zhao.xi6 waited in the queue and was cancelled) · code a1365c8
+`ARGS="--name pad-20k --data-mode padded --batch-size 124 --max-iters 20000"` · V100 · job 12245372 (second account; first submit 12245175 on the main account waited in the queue and was cancelled) · code a1365c8
 - One poem per row: `<BOS>` + poem + `\n` + `<PAD>`s (66 tokens → 65 positions); pad targets ignored. 124 rows × 65 ≈ 8,060 positions per step (long20k: 8,192), but only ~70% are real characters.
 - Caveat when comparing val with long20k: padded val always has a poem's full context; packed windows often start mid-poem. Differences ≈ 0.02 mean little; look at the trend and the samples.
-- First submit (job 12245175 on zhao.xi6) waited ~3 h in the queue at low priority; resubmitted on x.zhao1, started in 22 min. 30 min run.
+- First submit (job 12245175 on the main account) waited ~3 h in the queue at low priority; resubmitted on the second account, started in 22 min. 30 min run.
 - Result: best val **3.9303** at step 18,750 (last 3.9404), gap 0.398. Lower than long20k at every checkpoint, by −0.12 at 1k and −0.075 at the end.
 - **Why this number flatters padding:** a packed window starts at a random point, so the first characters of a mid-poem cut are predicted with almost no context (hard), and the loss averages over them. Every padded position has its poem from `<BOS>` on (easier). So part of the −0.075 is an easier test, not a better model. And padding learned it while seeing **fewer** real characters per step (~70% of the 8,060 positions are real vs. 8,192 in long20k), so the model itself is probably at least as good.
 - Plateau like long20k: 15k → 20k val = 3.947, 3.949, 3.945, 3.944, 3.944, 3.940 (all inside ±0.01).
@@ -113,7 +113,7 @@ Each run has a folder next to this file: `<name>/train.log` (everything printed:
 - > 客路风波际，他乡别恨长。始从离别久，时入梦回长。岳静闻殊浦，江空见夕阳。西罗休独笑，路绝正思乡。
 
 ### 8 · docmask-20k (11-29) · v3
-`ARGS="--name docmask-20k --data-mode docmask --max-iters 20000"` · V100 · job 12245373 (account x.zhao1; first submit 12245176 cancelled) · code a1365c8
+`ARGS="--name docmask-20k --data-mode docmask --max-iters 20000"` · V100 · job 12245373 (second account; first submit 12245176 cancelled) · code a1365c8
 - Packed 128-char windows like v1, but attention = causal AND same poem, and positions restart at each `\n`. No wasted compute; a window's first poem still starts mid-way.
 - Val here **is** comparable with long20k: same packed val windows, same cut-off first poems. The only difference is that a poem can't look at the poem before it, and its positions start at 0.
 - Result: best val **3.9823 at step 20,000** (the last step), gap 0.401.

@@ -24,3 +24,12 @@ Tiny Shakespeare, for comparison: 1.1M characters, 65 distinct.
 Each poem: `{"author", "title", "paragraphs": [lines], "id"}`, in **traditional** characters. The dataset README warns that automatic traditional→simplified conversion can pick the wrong character for the context.
 
 `全唐诗/唐诗三百首.json` also exists, so 三百首 doesn't need `蒙学/`.
+
+## 平水韵 rhyme table (T4 form checker, added 2026-11-30)
+- Source: Wikisource [《平水韻》](https://zh.wikisource.org/wiki/%E5%B9%B3%E6%B0%B4%E9%9F%BB) (劉淵 / 王文鬱, 106 rhyme groups; public domain, page text CC BY-SA 4.0), downloaded 2026-11-30.
+- Re-download (from the repo root), then rebuild `data/pingshui.json`:
+  ```bash
+  mkdir -p data/raw/pingshui && curl -sL "https://zh.wikisource.org/w/index.php?title=%E5%B9%B3%E6%B0%B4%E9%9F%BB&action=raw" -o data/raw/pingshui/pingshui.wiki
+  .venv/bin/python -m preprocess.pingshui
+  ```
+- `data/pingshui_extra.json` is hand-written: 61 variant forms the page writes differently (沉 → 沈, 堤 → 隄) and 15 common characters the page lacks (迹, 遍, 惭 ...). After it, 0.33% of the characters the checker looks up in train poems are still unknown (they are skipped, not failed).
