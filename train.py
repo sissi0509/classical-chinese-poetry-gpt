@@ -3,7 +3,7 @@
 Runs on an NVIDIA GPU (cuda) if there is one, else the Mac GPU (mps), else CPU.
 On the school cluster, submit scripts/train_explorer.sbatch instead (see README).
 
-Needs data/vocab.json + data/split/ - make them once with: .venv/bin/python prepare_data.py
+Needs data/vocab.json + data/split/ (v1: prepare_data.py) or data/vocab_v2.json + data/split_v2/ (--data v2: python -m preprocess.v2)
 
 Usage (from the repo root):
     .venv/bin/python train.py --name baseline --max-iters 5000
@@ -23,7 +23,7 @@ import torch
 
 from model import GPT, GPTConfig
 from sample import Sampler
-from split import load_split
+from split import data_paths, load_split
 from tokenizer import CharTokenizer, poem_to_text
 
 
@@ -59,6 +59,7 @@ def parse_args():
     ap.add_argument("--tie-weights", action="store_true")
     ap.add_argument("--seed", type=int, default=1337)
     ap.add_argument("--require-cuda", action="store_true", help="stop if no NVIDIA GPU (cluster runs)")
+    ap.add_argument("--data", choices=("v1", "v2"), default="v1", help="v2 = v1 + 金/元/明/清 (data/MANIFEST.md)")
     ap.add_argument("--data-mode", choices=("packed", "padded", "docmask"), default="packed",
                     help="packed = random windows over all poems joined (v1); padded = one poem per row, "
                          "<BOS> + poem + <PAD>s; docmask = packed windows, attention + positions reset at each poem")
@@ -140,8 +141,9 @@ class Trainer:
         self.log(f"code: git commit {git_commit()}")
 
         # data: the split made by prepare_data.py (the test set is not used here)
-        train_poems, val_poems, test_poems = load_split()
-        self.tok = CharTokenizer.load("data/vocab.json")
+        split_dir, vocab_path = data_paths(args.data)
+        train_poems, val_poems, test_poems = load_split(split_dir)
+        self.tok = CharTokenizer.load(vocab_path)
         self.newline = self.tok.stoi["\n"]
         vocab_size, block_size, self.special = self.tok.vocab_size, args.block_size, None
         parts = (("train", train_poems), ("val", val_poems))

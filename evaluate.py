@@ -17,7 +17,10 @@ import torch
 import torch.nn.functional as F
 
 from model import GPT, GPTConfig
-from split import load_split
+import json
+from pathlib import Path
+
+from split import checkpoint_data, data_paths, load_split
 from tokenizer import CharTokenizer, poem_to_text
 
 
@@ -36,6 +39,19 @@ def poem_rows(poems, tok, start_id, fill_id, row_len=66):
     return rows[:, :-1], y
 
 
+def encodable(poems, tok):
+    """-> (poems whose every character is in the vocab, how many were left out). A v1 model can't
+    read characters that only 元/明/清 poems use, so those poems are skipped for it (and counted)."""
+    ok = [p for p in poems if all(c in tok.stoi for c in poem_to_text(p))]
+    return ok, len(poems) - len(ok)
+
+
+def combined(parts):
+    """[(loss, characters), ...] -> (loss over all characters together, total characters)."""
+    total = sum(n for _, n in parts)
+    return sum(loss * n for loss, n in parts) / total, total
+
+
 @torch.no_grad()
 def poem_loss(model, x, y, batch_size=512, device="cpu"):
     """-> (average loss per target character, number of target characters) over all rows."""
@@ -52,23 +68,35 @@ def poem_loss(model, x, y, batch_size=512, device="cpu"):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("checkpoints", nargs="+")
-    ap.add_argument("--split", choices=("val", "test"), default="val", help="test = only for the final v1 eval")
+    ap.add_argument("--split", choices=("val", "test"), default="val", help="test = only for the final eval")
     args = ap.parse_args()
     device = "cuda" if torch.cuda.is_available() else "mps" if torch.backends.mps.is_available() else "cpu"
-    train, val, test = load_split()
-    poems = val if args.split == "val" else test
-    tok = CharTokenizer.load("data/vocab.json")
-    print(f"{args.split}: {len(poems):,} poems, each scored from its first character   device: {device}")
+    part = 1 if args.split == "val" else 2
+    v1_poems = load_split(data_paths("v1")[0])[part]                       # the poems every model has been tested on
+    new_file = Path(data_paths("v2")[0]) / f"new_{args.split}.jsonl"       # 金/元/明/清 part of data v2
+    new_poems = [json.loads(l) for l in open(new_file, encoding="utf-8")] if new_file.exists() else []
+    print(f"{args.split}: v1 part {len(v1_poems):,} poems, new-era part {len(new_poems):,}; "
+          f"each poem scored from its first character   device: {device}")
     for path in args.checkpoints:
         ckpt = torch.load(path, map_location=device, weights_only=False)
         model = GPT(GPTConfig(**ckpt["config"])).to(device).eval()
         model.load_state_dict(ckpt["model"])
+        data = checkpoint_data(ckpt)
+        tok = CharTokenizer.load(data_paths(data)[1])
         special = ckpt.get("special")
         start = special["bos"] if special else tok.stoi["\n"]
-        x, y = poem_rows(poems, tok, start_id=start, fill_id=start, row_len=66)
-        loss, n = poem_loss(model, x, y, device=device)
-        print(f"{path}: per-poem loss {loss:.4f}  perplexity {math.exp(loss):.1f}  "
-              f"({n:,} characters; training-time best val {ckpt['val_loss']:.4f} at step {ckpt['step']})")
+        scores = {}
+        for name, poems in (("v1", v1_poems), ("new", new_poems)):
+            poems, skipped = encodable(poems, tok)
+            if poems:
+                x, y = poem_rows(poems, tok, start_id=start, fill_id=start, row_len=66)
+                scores[name] = (*poem_loss(model, x, y, device=device), skipped)
+        line = f"{path} (data {data}):"
+        for name, (loss, n, skipped) in scores.items():
+            line += f"  {name} {loss:.4f}" + (f" ({skipped:,} poems skipped: unknown characters)" if skipped else "")
+        if len(scores) == 2:
+            line += f"  combined {combined([scores['v1'][:2], scores['new'][:2]])[0]:.4f}"
+        print(line + f"   (training-time best val {ckpt['val_loss']:.4f} at step {ckpt['step']})")
 
 
 if __name__ == "__main__":

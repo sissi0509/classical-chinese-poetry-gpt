@@ -33,3 +33,13 @@ Each poem: `{"author", "title", "paragraphs": [lines], "id"}`, in **traditional*
   .venv/bin/python -m preprocess.pingshui
   ```
 - `data/pingshui_extra.json` is hand-written: 61 variant forms the page writes differently (沉 → 沈, 堤 → 隄) and 15 common characters the page lacks (迹, 遍, 惭 ...). After it, 0.33% of the characters the checker looks up in train poems are still unknown (they are skipped, not failed).
+
+## Data v2: 金/元/明/清 近体诗 (added 2026-12-01)
+- Repo: [Werneror/Poetry](https://github.com/Werneror/Poetry), MIT license, ~853k poems (pre-Qin → modern), simplified, one CSV per era; rare characters were replaced by `?` there (those poems are dropped by the cleaner).
+- We use 13 files (132 MB): 宋末元初, 金, 金末元初, 元, 元末明初, 明_1–4, 明末清初, 清_1, 清_2, 清末民国初. Re-download into `data/raw/werneror/`:
+  ```bash
+  mkdir -p data/raw/werneror && cd data/raw/werneror
+  for f in 宋末元初 金 金末元初 元 元末明初 明_1 明_2 明_3 明_4 明末清初 清_1 清_2 清末民国初; do
+    curl -sfLO "https://raw.githubusercontent.com/Werneror/Poetry/master/$(python3 -c 'import urllib.parse,sys;print(urllib.parse.quote(sys.argv[1]))' "$f.csv")"; done
+  ```
+- Then `python -m preprocess.v2`; check the result against `data/MANIFEST.md` (rows + md5 of every file).
