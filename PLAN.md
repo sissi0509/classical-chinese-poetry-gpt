@@ -109,6 +109,22 @@ Not in v1 (keep in mind): 孤平, 三平尾, 拗救 (allowed exceptions), 邻韵
 - Then README results + favourite/worst samples (for the pinned repo and the LinkedIn post).
 - **Review:** Which rule did the models learn best, and which worst? Does docmask's better loss show up in any rule?
 
+**Results (11-30, `score_samples.py`, 5 batches × 100 per model, seeds 1001–1005, temperature 1.0, on the Mac in ~25 min).** Every rate is out of all poems (a wrong shape or an unknown rhyme character counts as a fail, so train rhyme is 88.1% here, not 89.0%). ± = spread between the 5 batches.
+
+| | poems | shape | rhyme | tones (all pass) | avg tone score | repeat ≥3 | form mix (五绝 五律 七绝 七律) |
+|---|---|---|---|---|---|---|---|
+| **train (yardstick)** | 180,926 | 100% | **88.1%** | **73.6%** | **0.954** | **3.3%** | 7% 26% 36% 30% |
+| long20k | 500 | 98.8 ± 1.1% | 81.6 ± 7.1% | 77.0 ± 3.7% | 0.973 ± 0.005 | 8.2 ± 4.0% | 5% 28% 37% 29% |
+| pad-20k | 500 | 100.0 ± 0.0% | 82.2 ± 7.2% | 71.2 ± 2.9% | 0.960 ± 0.011 | 7.6 ± 4.0% | 8% 27% 39% 26% |
+| docmask-20k | 500 | 99.6 ± 0.5% | 78.6 ± 3.0% | 74.4 ± 3.4% | 0.967 ± 0.009 | 11.6 ± 1.1% | 5% 33% 30% 32% |
+
+- **Learned best: shape and 平仄.** Tones are at or above the train rate: the models copy the majority style (regulated 近体) a little more consistently than the real, mixed data.
+- **Weaker: rhyme** (79–82% vs 88%). The failures are near misses: 3 of 4 rhyme characters agree and one drifts (风/茫/同/翁), or a neighbour group (庐 六鱼 / 厨 七虞 = 邻韵). The model has no rhyme table; it only knows which endings sound alike from co-occurrence.
+- **Worst: repeats** (8–12% vs 3.3%). Typical small-model habit: 年年有几年, 草萋萋 twice.
+- **Between models: a tie.** The batch spread (±3–7 points) is as large as the gaps. docmask's better loss (−0.026) does not show up in form. Loss measures how well a model predicts real poems; form is only a small part of that.
+- Samples: `checkpoints/<run>/t5_samples.jsonl` (seed + poem).
+- **Next (her plan, 11-30):** taste. LLM judge (tested first) → fine-tune on the best poems → DPO with the judge's pairs → maybe real RL later. True distillation (copying the teacher's probabilities) is not possible here: the API hides them, the vocabularies differ, and the teacher isn't better than real Tang poets.
+
 ## v1.5 · Learn from the best (decided 11-28)
 Pretrain on everything (form + language), then **fine-tune on the best poems** (taste). This is the same pattern big LLMs follow: pretrain on the whole web, then fine-tune on curated data. The best set alone (~500 poems ≈ 30k characters) is far too small for training from scratch, since the model would just memorize it.
 - **Curated, in the dataset already:** 唐诗三百首 (`蒙学/tangshisanbaishou.json`), 千家诗 (`蒙学/qianjiashi.json`, Tang + Song 诗 mixed, like v1). 宋词三百首 for later.
