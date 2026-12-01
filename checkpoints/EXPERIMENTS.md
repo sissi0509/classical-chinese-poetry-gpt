@@ -1,0 +1,150 @@
+# Experiments
+
+Every training run, in one place, so they can be compared. **One change per run** against the reference.
+Each run has a folder next to this file: `<name>/train.log` (everything printed: settings, data, params, losses, speed, samples; from run 6 on) + `log.csv` + `samples.txt` (all on GitHub) and `ckpt.pt` (best val; laptop only, too big for git); the exact settings are saved in the checkpoint (`torch.load(...)["args"]`).
+
+**Reading the loss:** val loss = average −log(probability of the right next character). Perplexity = e^loss ≈ how many equally likely characters the model is choosing between (vocab = 9,813). Don't compare with Shakespeare's ~1.5: 65 letters vs. 9,813 characters.
+
+**How precise is "best val"?** (measured 11-29 on long10k) It's an average of 50 random batches. One batch varies by ±0.036, so the 50-batch average is good to about **±0.01** (95%). The exact loss over the whole val set (1.04M tokens) was 4.0730 vs. the logged 4.0726. **Rule: differences under ~0.02 between runs are noise; trust only bigger gaps.**
+
+## Summary
+
+| # | Run | Change vs. reference | Params | Steps | Best val | Perplexity | Gap @end | Hardware | Verdict |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | baseline | first run (Mac) | 18.23M | 5,000 | 4.2244 | 68 | 0.130 | M3 Mac, 1.47 s/step | works: correct form, some rhyme |
+| 2 | **baseline-gpu** | same, school GPU | 18.23M | 5,000 | **4.2241** | 68 | 0.131 | V100, 0.085 s/step | **reference**; matches the Mac run |
+| 3 | tied | `--tie-weights` | 14.46M | 5,000 | 4.2595 | 71 | 0.110 | T4, 0.268 s/step | less overfitting, but slower learning → keep off |
+| 4 | **long10k** | `--max-iters 10000` | 18.23M | 10,000 | **4.0726** | **59** | 0.220 | T4, 0.267 s/step | **more training helps** (−0.15); still improving at 10k; gap growing |
+| 5 | **long20k** | `--max-iters 20000` | 18.23M | 20,000 | **4.0053** (step 19,250) | **55** | 0.367 | T4, 0.268 s/step | **val plateaus ≈ 4.01 from ~16k**; gap still growing → best so far, but more steps alone won't help much |
+| 6 | drop03-20k | `--dropout 0.3` (vs. long20k) | 18.23M | 20,000 | 4.0521 (step 19,250) | 58 | **0.273** | V100, 0.083 s/step | gap smaller (0.367 → 0.273), but val **worse by 0.047** (beyond the ±0.01 noise) → keep 0.2 at this length |
+| 7 | pad-20k | `--data-mode padded --batch-size 124` (vs. long20k) | 18.20M | 20,000 | 3.9303 (step 18,750) ⚠️ | 51 | 0.398 | V100, 0.085 s/step | looked best (−0.075) but the test was easier: **fair per-poem eval = 3.9376, a tie with long20k (3.9337)**; plateau ≈3.94 from ~15k; 10/10 samples in form |
+| 8 | **docmask-20k** | `--data-mode docmask` (vs. long20k) | 18.23M | 20,000 | **3.9823** (step 20,000) | **54** | 0.401 | V100, 0.086 s/step | **best layout**: ahead of long20k at every checkpoint; **fair per-poem eval 3.9075 vs 3.9337 (−0.026)**; still falling at 20k; 9/10 samples in form |
+
+## Loss curves (train / val)
+
+| Step | baseline-gpu | tied | long10k | long20k |
+|---|---|---|---|---|
+| 0 | 9.274 / 9.275 | 9.273 / 9.273 | 9.274 / 9.275 | 9.274 / 9.275 |
+| 1000 | 5.037 / 5.065 | 5.158 / 5.178 | 5.046 / 5.073 | 5.046 / 5.073 |
+| 2000 | 4.593 / 4.645 | 4.679 / 4.717 | 4.604 / 4.654 | 4.604 / 4.654 |
+| 3000 | 4.348 / 4.424 | 4.454 / 4.517 | 4.343 / 4.417 | 4.343 / 4.417 |
+| 4000 | 4.200 / 4.297 | 4.297 / 4.377 | 4.197 / 4.293 | 4.197 / 4.293 |
+| 5000 | 4.093 / 4.224 | 4.149 / 4.260 | 4.093 / 4.222 | 4.093 / 4.222 |
+| 6000 | | | 4.035 / 4.175 | 4.035 / 4.175 |
+| 7000 | | | 3.977 / 4.140 | 3.977 / 4.140 |
+| 8000 | | | 3.928 / 4.117 | 3.928 / 4.117 |
+| 9000 | | | 3.895 / 4.094 | 3.895 / 4.094 |
+| 10000 | | | 3.853 / 4.073 | 3.853 / 4.073 |
+| 11000 | | | | 3.822 / 4.066 |
+| 12000 | | | | 3.786 / 4.051 |
+| 13000 | | | | 3.781 / 4.046 |
+| 14000 | | | | 3.750 / 4.027 |
+| 15000 | | | | 3.725 / 4.037 |
+| 16000 | | | | 3.711 / 4.012 |
+| 17000 | | | | 3.696 / 4.015 |
+| 18000 | | | | 3.678 / 4.022 |
+| 19000 | | | | 3.666 / 4.007 |
+| 20000 | | | | 3.639 / 4.007 |
+
+## Run notes
+
+### 1 · baseline (11-28, Mac)
+`python train.py --name baseline --max-iters 5000` · 2 h 03 min
+- All 10 samples in correct 七言 form; several rhyme (杯/陪/苔, 山/斑/间); meaning wanders.
+- > 扁舟从道胜于山，烟雾如霜鬓欲斑。纵目故人如此少，寓言未了舌头间。
+
+### 2 · baseline-gpu (11-29, school V100) · reference
+`sbatch scripts/train_explorer.sbatch` (default args) · 7 min · job 12233934
+- Same seed → same losses as the Mac run (step 1000: train 5.037 vs 5.038). ~17× faster.
+- First attempt (job 12227749) silently ran on the CPU: torch 2.15's CUDA 13 build has no V100 support → fixed with torch 2.14.1 + CUDA 12.6 and `--require-cuda`.
+- > 雨深深筿未全疏，树向虚窗似昔余。……老病两翁俱寂寞，百年丘壑几人如。
+
+### 3 · tied (11-29)
+`ARGS="--name tied --tie-weights"` · 22 min (T4) · job 12238244
+- Hypothesis: the train/val gap grows, so fewer params should help.
+- Result: gap 0.131 → 0.110 ✅, but val worse at every checkpoint (+0.035 at the end) ❌. The bottleneck at 5,000 steps is learning, not overfitting. Might be worth retrying with much longer training.
+- > 武夷仅尔马中干，安得他乡年少寒。谩喜相逢方落屣，何须羁旅恨乘鞍。
+
+### 4 · long10k (11-29)
+`ARGS="--name long10k --max-iters 10000"` · 45 min (T4) · job 12238866
+- Question: val was still falling at 5,000 steps. Does it keep improving, or does overfitting take over?
+- Prediction (Claude): val ≈ 4.10–4.15, gap > 0.2. Actual: val **4.0726** (better than predicted), gap **0.220** (as predicted).
+- First 5,000 steps nearly match the reference (same seed; T4 vs. V100 gives tiny numeric differences, e.g. val 5.073 vs. 5.065 at step 1000; 4.222 vs. 4.224 at 5000). Best checkpoint = the last step, so val is **still falling**, just slower: −0.047/1k steps at 5–6k, −0.021/1k at 9–10k.
+- The gap keeps growing (0.13 → 0.22): the model is starting to memorize, but val still improves, so memorizing hasn't hurt yet.
+- Meaning for model size: val still improving + gap growing → a **bigger** model would likely overfit faster. Longer training (maybe with more dropout) looks like the better next lever.
+- > 窄染深青有异花，不容人换蘂珠葩。芦花两岸临溪岸，晚泊人家不要家。
+
+### 5 · long20k (11-29)
+`ARGS="--name long20k --max-iters 20000"` · 89 min (T4) · job 12240360 · `train.log` = the cluster output
+- Question: at 10k, val was still falling (−0.021 per 1k steps) while the gap grew to 0.22. Where does val stop improving, and does the growing gap start to hurt?
+- Prediction (Claude): best val ≈ 3.98–4.02 around 15k–20k; gap > 0.35. Actual: best **4.0053 at step 19,250**; gap **0.367** at 20k. Both inside the prediction.
+- First 10k identical to long10k (same seed, same T4).
+- **Plateau:** 16k → 20k val = 4.012, 4.015, 4.022, 4.007, 4.007, all within the ±0.01 noise. Real gains stop around 16k; 10k → 20k bought only −0.067 in total.
+- Train loss keeps falling (3.85 → 3.64) while val stalls → the extra steps mostly go into memorizing. This is the symptom from the "keep in mind" table: **dropout 0.3** is now justified; a bigger model is not (it would memorize faster).
+- > 邦楚皆自切，瘴乡殊未齐。西风吹雁落，野色动人西。远口屯云快，残年望雪迷。青山八千里，无路曳归蹄。
+
+### 6 · drop03-20k (11-29)
+`ARGS="--name drop03-20k --max-iters 20000 --dropout 0.3"` · 28 min (V100) · job 12242175 · compare with **long20k** (same length, only dropout changed)
+- Why: long20k's val plateaued at ≈4.01 from ~16k while train kept falling (gap 0.367) = overfitting that hurts. Her choice: try dropout 0.3 to see a clear pattern.
+- Win condition was: beat 4.0053 by more than ±0.01 and grow the gap more slowly. Result: gap ✅ smaller, val ❌ worse at **every** checkpoint.
+
+| step | long20k (0.2) train / val / gap | drop03-20k (0.3) train / val / gap |
+|---|---|---|
+| 4000 | 4.197 / 4.293 / 0.096 | 4.386 / 4.462 / 0.076 |
+| 8000 | 3.928 / 4.117 / 0.189 | 4.050 / 4.195 / 0.145 |
+| 12000 | 3.786 / 4.051 / 0.265 | 3.915 / 4.117 / 0.202 |
+| 16000 | 3.711 / 4.012 / 0.301 | 3.846 / 4.067 / 0.221 |
+| 20000 | 3.639 / 4.007 / 0.367 | 3.780 / 4.052 / 0.273 |
+
+- Same pattern as tied (run 3): a regularizer shrinks the gap but slows learning, and at 20k steps the slowdown costs more than the overfitting saves. Unlike long20k, val is still falling at the end (16k → 20k: −0.015), so 0.3 might catch up with much longer training (40k+), which is expensive.
+- Takeaway: two different regularizers both made val worse → the model isn't overfitting *badly* yet; val ≈ 4.0 may be close to what this data + 18M model can reach. Bigger gains likely need a different setup (padding / document masking, titles) rather than more tuning of these knobs.
+- > 两岸秋风起荻花，一汀丛菊又芦花。莫将风雪重重煖，二月江山酿酒家。
+
+### 7 · pad-20k (11-29) · v2
+`ARGS="--name pad-20k --data-mode padded --batch-size 124 --max-iters 20000"` · V100 · job 12245372 (account x.zhao1; first submit 12245175 on zhao.xi6 waited in the queue and was cancelled) · code a1365c8
+- One poem per row: `<BOS>` + poem + `\n` + `<PAD>`s (66 tokens → 65 positions); pad targets ignored. 124 rows × 65 ≈ 8,060 positions per step (long20k: 8,192), but only ~70% are real characters.
+- Caveat when comparing val with long20k: padded val always has a poem's full context; packed windows often start mid-poem. Differences ≈ 0.02 mean little; look at the trend and the samples.
+- First submit (job 12245175 on zhao.xi6) waited ~3 h in the queue at low priority; resubmitted on x.zhao1, started in 22 min. 30 min run.
+- Result: best val **3.9303** at step 18,750 (last 3.9404), gap 0.398. Lower than long20k at every checkpoint, by −0.12 at 1k and −0.075 at the end.
+- **Why this number flatters padding:** a packed window starts at a random point, so the first characters of a mid-poem cut are predicted with almost no context (hard), and the loss averages over them. Every padded position has its poem from `<BOS>` on (easier). So part of the −0.075 is an easier test, not a better model. And padding learned it while seeing **fewer** real characters per step (~70% of the 8,060 positions are real vs. 8,192 in long20k), so the model itself is probably at least as good.
+- Plateau like long20k: 15k → 20k val = 3.947, 3.949, 3.945, 3.944, 3.944, 3.940 (all inside ±0.01).
+- Fair test still to do: score every val poem from its start (exact, whole val set) with long20k, pad-20k and docmask-20k. Then the three numbers measure the same thing.
+- Samples: 10/10 correct form (long20k also 10/10).
+- > 客路风波际，他乡别恨长。始从离别久，时入梦回长。岳静闻殊浦，江空见夕阳。西罗休独笑，路绝正思乡。
+
+### 8 · docmask-20k (11-29) · v3
+`ARGS="--name docmask-20k --data-mode docmask --max-iters 20000"` · V100 · job 12245373 (account x.zhao1; first submit 12245176 cancelled) · code a1365c8
+- Packed 128-char windows like v1, but attention = causal AND same poem, and positions restart at each `\n`. No wasted compute; a window's first poem still starts mid-way.
+- Val here **is** comparable with long20k: same packed val windows, same cut-off first poems. The only difference is that a poem can't look at the poem before it, and its positions start at 0.
+- Result: best val **3.9823 at step 20,000** (the last step), gap 0.401.
+
+| step | long20k train / val | pad-20k train / val ⚠️ | docmask-20k train / val | docmask − long20k (val) |
+|---|---|---|---|---|
+| 1000 | 5.046 / 5.073 | 4.931 / 4.951 | 4.984 / 5.013 | −0.060 |
+| 4000 | 4.197 / 4.293 | 4.118 / 4.231 | 4.149 / 4.255 | −0.038 |
+| 8000 | 3.928 / 4.117 | 3.863 / 4.052 | 3.877 / 4.088 | −0.029 |
+| 12000 | 3.786 / 4.051 | 3.704 / 3.982 | 3.734 / 4.027 | −0.024 |
+| 16000 | 3.711 / 4.012 | 3.617 / 3.949 | 3.656 / 3.990 | −0.022 |
+| 20000 | 3.639 / 4.007 | 3.542 / 3.940 | 3.581 / 3.982 | −0.025 |
+
+- Reading: −0.023 at the best checkpoint alone is borderline (noise ±0.01 per run), but docmask is ahead at **all 80** checkpoints, so the gain is real, just small. It's largest early (learns faster: it doesn't waste effort on links between unrelated poems) and settles at ~−0.025.
+- Unlike long20k and pad-20k, val is still drifting down at 20k (16k → 20k: 3.990 → 3.982), so it may gain a little more with longer training.
+- Gap 0.401 vs. 0.367: a bit larger, but val is lower too, so this isn't overfitting that hurts.
+- Samples: 9/10 correct form; one broken (`缄封开府近严宸，未把家书报克宾。我，公私看一人。`: a 1-character line).
+- > 紫陌鲜风上苑西，真仙凡事总忘机。两河秋菊年年有，一院山花日夜飞。门外少年曾到此，城头今日独吟归。长亭此日悠悠地，回首高城万事非。
+
+## Fair per-poem eval (11-30) · `evaluate.py`
+
+`.venv/bin/python evaluate.py checkpoints/long20k/ckpt.pt checkpoints/pad-20k/ckpt.pt checkpoints/docmask-20k/ckpt.pt` · Mac (mps), 4 min · same test for all three: **every val poem on its own row, scored from its first character to its closing `\n`**; packed/docmask models start from `\n`, padded from `<BOS>`. Exact: all 22,617 val poems, 1,044,785 characters (no random batches → no ±0.01 sampling noise).
+
+| Run | Training-time val (random windows / rows) | **Per-poem val (fair)** | Perplexity | vs. long20k |
+|---|---|---|---|---|
+| long20k (packed) | 4.0053 | **3.9337** | 51.1 | — |
+| pad-20k (padded) | 3.9303 | **3.9376** | 51.3 | +0.004 → **tie** |
+| docmask-20k | 3.9823 | **3.9075** | 49.8 | **−0.026 → better** |
+
+- **Padding's lead was the easier test.** Given the same test, pad-20k = long20k. Mid-poem cuts cost the packed models ~0.07 in their training-time val (long20k: 4.005 → 3.934).
+- **Document masking is the real win**: −0.026 on the exact test, and ahead at every training checkpoint.
+- Not yet measured: run-to-run variation from a different seed. One run each, so −0.026 is likely but not proven beyond seed luck.
+
+**Takeaway after runs 7–8 + fair eval:** document masking is the better layout (−0.026, fair test); padding ties packing once all are tested the same way. Docmask = the layout to build titles (v2b) on.

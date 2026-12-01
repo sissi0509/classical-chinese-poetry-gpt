@@ -49,7 +49,7 @@ class CharTokenizer:
 
 
 def main():
-    poems = [json.loads(line) for line in open("data/poems.jsonl", encoding="utf-8")]
+    poems = [json.loads(row) for row in open("data/poems.jsonl", encoding="utf-8")]
     texts = [poem_to_text(p) for p in poems]
     tok = CharTokenizer.from_texts(texts)
     tok.save("data/vocab.json")

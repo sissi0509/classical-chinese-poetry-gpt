@@ -26,8 +26,10 @@ Details and per-task review checklists: [PLAN.md](PLAN.md).
 ```bash
 python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt
 # download the raw data first: see data/SOURCE.md
-.venv/bin/python -m preprocess.run      # ~20 s → data/poems.jsonl (the training file) + data/report.md
-# add --keep-steps to also save each step's output in data/processed/ (debugging only)
+.venv/bin/python prepare_data.py        # ~20 s, ALL data prep in one command:
+#   1. preprocess  → data/poems.jsonl + data/report.md   (alone: python -m preprocess.run [--keep-steps])
+#   2. vocab       → data/vocab.json                     (alone: python tokenizer.py)
+#   3. split       → data/split/{train,val,test}.jsonl   (alone: python split.py)
 .venv/bin/pytest -q
 ```
 
@@ -55,3 +57,40 @@ One character = one token (`tokenizer.py`). Each poem becomes one line of traini
 - **Vocab: 9,813** (Tiny Shakespeare: 65) · **10.4M tokens**, about 10× Tiny Shakespeare
 - Top 1,000 characters cover 85% of all tokens, top 3,000 cover 98%
 - 1,358 characters appear only once. Kept for now (v1 = simplest); the model just won't learn them well.
+
+## Model + training (T3)
+`model.py` = the *Let's build GPT* model with nanoGPT refinements: multi-head attention as one tensor `(B, n_head, T, head_size)` (a test proves it equals per-head + `torch.cat`), fused `scaled_dot_product_attention`, optional weight tying. `split.py` = stratified 80/10/10 split by poem (run by `prepare_data.py`). `train.py` = training; it only reads `data/vocab.json` + `data/split/`, never re-splits.
+```bash
+.venv/bin/python train.py --name baseline --max-iters 5000     # ~2 h on an M3: 18.2M params, ~1.5 s/step
+```
+Step-0 loss 9.27 vs. the expected ln(9,813) = 9.19.
+
+### Notebooks (reading the code)
+`notebooks/` = playgrounds that **import** the real `.py` code and only read `data/` (no preprocessing).
+Setup once: `.venv/bin/pip install -r requirements-dev.txt`, then open a notebook in VS Code and pick the `.venv` kernel.
+- `01_tokenizer.ipynb`: `poem_to_text`, `from_texts` unpacked step by step, `stoi`, encode/decode, vocab stats + charts (coverage, top 100 in 4 graphs, long tail, Zipf)
+- `02_model.ipynb`: one poem line through layer 1's attention, line by line; `F.scaled_dot_product_attention` written out in 5 steps; attention heatmaps of the trained model (all heads, layers 1 and 6)
+- `03_train.ipynb`: what `load_split()` and `self.data` hold, `get_batch` windows decoded as text, the 3 lines of learning on a tiny model, val curves of every run
+
+Write poems with a trained model (`sample.py`, class `Sampler`):
+```bash
+.venv/bin/python sample.py checkpoints/long20k/ckpt.pt                                  # normal poems
+.venv/bin/python sample.py checkpoints/long20k/ckpt.pt --head 春夏秋冬 --temperature 0.8  # 藏头诗 (acrostic)
+```
+> 明朝骑马上高低，月满长淮向海西。清唱不随人怨别，风前飞送马蹄嘶。 (head 明月清风)
+
+Three data modes (`--data-mode`): **packed** (default = v1, git tag `v1-packed`: random 128-char windows over all poems joined), **padded** (one poem per row: `<BOS>` + poem + `<PAD>`s, 65 positions; use `--batch-size 124` for the same compute per step), **docmask** (packed windows, but attention and positions reset at every poem).
+
+Results of every training run: **[checkpoints/EXPERIMENTS.md](checkpoints/EXPERIMENTS.md)**.
+
+### Training on the school GPU (Northeastern Explorer)
+```bash
+ssh explorer                                   # ~/.ssh/config: login.explorer.northeastern.edu
+git clone https://github.com/sissi0509/gushici-gpt.git && cd gushici-gpt
+bash scripts/setup_explorer.sh                 # once: Python venv with the CUDA build of torch
+# copy the prepared data from the laptop:  scp -r data/vocab.json data/split explorer:gushici-gpt/data/
+sbatch scripts/train_explorer.sbatch           # any one GPU, ≤ 2 h (stops if no GPU)
+squeue -u $USER                                # PD = waiting in the queue, R = running
+tail -f logs/<jobid>.out
+```
+Copy results back: `scp -r explorer:gushici-gpt/checkpoints/baseline-gpu checkpoints/`

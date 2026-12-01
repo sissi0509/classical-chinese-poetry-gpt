@@ -21,7 +21,7 @@ def han_only(text):
 
 def read_jsonl(path):
     with open(path, encoding="utf-8") as f:
-        return [json.loads(line) for line in f]
+        return [json.loads(row) for row in f]
 
 
 def write_jsonl(path, rows):

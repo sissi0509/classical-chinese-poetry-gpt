@@ -42,7 +42,7 @@ Same structure as *Let's build GPT* (token + position embeddings → N × [Layer
 4. nanoGPT init (normal, std 0.02).
 
 **Training (`train.py`):**
-- Split **by poem**, 90/10, shuffled with a fixed seed, so val poems are never seen in training (splitting the text in the middle could cut a poem in half).
+- Split **by poem, stratified, 80/10/10** (her idea, 11-28): each group of (dynasty, 五/七言, 4/8 lines, curated) is split 80/10/10 on its own, so train, val and test have the same mix. The test set is saved to `data/split/test.jsonl` and used only once, for the final evaluation.
 - Batches: random windows from the concatenated train text, like the video (baseline).
 - Starting config: block_size 128 (an 8-line 七律 is 64 characters), batch 64, 6 layers, 6 heads, n_embd 384, dropout 0.2, AdamW lr 3e-4, `mps`. Time the first 100 steps, then choose max_iters.
 - Saves `checkpoints/` + a loss curve, and prints 10 sample poems at the end.
@@ -75,6 +75,33 @@ Pretrain on everything (form + language), then **fine-tune on the best poems** (
   - Too high a weight → memorization. Check by searching samples for copied lines.
   - Same eval for A and B: form checker + my blind preference + the copy check.
 - **Review:** Do fine-tuned samples read better than v1's (my blind judgment + the form checker)? Did it start copying lines from the 300 (memorization check)?
+
+## Change list from reading the code (started 11-29)
+Collected while reading model.py / train.py. **One change per run**, compared with the baseline (val 4.2241, `checkpoints/baseline-gpu/`), so each result means something.
+
+**Order (her plan, 11-29):** 1. finish reading the code → 2. 10k steps (running: `long10k`) → 3. model size, if the 10k result calls for it → 4. padding vs. document masking → 5. titles.
+
+**To do (her decisions):**
+- [ ] **Bias off in both attention Linears:** `c_proj` gets `bias=False` like `c_attn` (now inconsistent).
+- [ ] **v2a · Padding:** one poem per row, pad to 65 with `<PAD>`, loss ignores pads (~29% wasted compute). **Plus a start token** (her idea, 11-29): `<BOS>春眠…。\n<PAD>…`, so the first character gets trained and generation starts from `<BOS>`; in v2b `<T>` can be the start token.
+- [ ] **v2a′ · Document masking** (alternative to padding, try both): keep poems packed, but block attention across `\n` (block-shaped causal mask instead of a plain triangle). No wasted compute; Llama 3 does this. Problem both fix: a window holding 2 poems lets poem B attend to unrelated poem A.
+- [x] **Sampler class + 藏头诗** (her design, done 11-29 → `sample.py`; form is forced, rhyme is not yet): new `sample.py` with `class Sampler` (model + tokenizer): `from_checkpoint(path)`, `poem(temperature)`, `acrostic("春夏秋冬")` (constrained decoding: force the head character at the start and after each `，`/`。`; optionally force punctuation after 5/7 chars), `write_samples(path, n)`. `GPT.generate` stays ids-only; `train.py`'s `write_samples` moves to `Sampler`.
+- [ ] **v2b · Titles:** `<T>title</T>poem\n`, titles cut at 16 chars (90% fit), strip `其N`; compare loss on the **body only**.
+
+**Keep in mind: use only when the matching problem shows up** (her rule, 11-29: no fix without a symptom; each is a trade-off worth explaining in interviews)
+| Tool | Symptom that would call for it | Trade-off |
+|---|---|---|
+| Dropout 0.3 | train/val gap keeps growing (now 0.03 → 0.13) | less overfitting vs. slower learning |
+| Weight decay (matrices only) | overfitting; weights growing large | simpler model vs. underfitting if too strong |
+| LR warmup + cosine decay | early loss unstable / late loss plateaus | better final loss vs. 2 more hyperparameters |
+| Gradient clipping (1.0) | sudden loss spikes | stability vs. slightly slower progress |
+| Weight tying | too many params for the data (vocab tables = 42% of 18.2M) | −21% params vs. input and output forced to share one table |
+| Scaled init for residual layers | unstable start in deeper models | matters more past ~12 layers |
+| Top-k sampling | samples with odd rare characters | fewer weird picks vs. less variety |
+| v2c · Form tag | want to choose 五绝/七律 on demand | control vs. one more field (Yuefu does it) |
+
+## Experiment results
+All runs and results live in **[checkpoints/EXPERIMENTS.md](checkpoints/EXPERIMENTS.md)** (summary table, loss curves, notes per run).
 
 ## After v1
 v2 title conditioning + 藏头诗 → v3 poet tags + LLM keyword front end → KV cache → Qwen LoRA comparison → DPO with a code-checked reward. Karpathy's "State of GPT" before the DPO/RL stage, "Reproduce GPT-2" before moving to GPUs.
