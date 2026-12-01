@@ -174,3 +174,17 @@ Each run has a folder next to this file: `<name>/train.log` (everything printed:
 - Val is still falling at 40k (slowly) → next: 60k steps (run 10), then an LR schedule, then 8 layers.
 - From now on the **combined v2 val** is the headline number; v1 val stays as the column for comparing with runs 1–8.
 
+**Form scores, run 9** (`score_samples.py`, 500 poems = 5 batches × 100, the same seeds as T5):
+
+| | shape | rhyme | tones (all pass) | tone score | repeat ≥ 3 |
+|---|---|---|---|---|---|
+| real v1 train (180,926) | 100% | 88.1% | 73.6% | 0.954 | 3.3% |
+| **real v2 train (400,470)** | 100% | 87.5% | 76.8% | 0.961 | 3.1% |
+| long20k (v1) | 98.8 ± 1.1% | 81.6 ± 7.1% | 77.0 ± 3.7% | 0.973 | 8.2 ± 4.0% |
+| docmask-20k (v1) | 99.6 ± 0.5% | 78.6 ± 3.0% | 74.4 ± 3.4% | 0.967 | 11.6 ± 1.1% |
+| **v2-40k** | 97.6 ± 1.5% | 80.8 ± 4.1% | 75.6 ± 5.0% | 0.970 | **6.4 ± 2.1%** |
+
+- Form is unchanged within the batch spread: tones at the real-poem level, rhyme still ~7 points below real poems.
+- Repeats are a little lower (6.4% vs 8–12%), but still 2× the real rate. The loss gain didn't show up as better form, the same lesson as docmask.
+- Samples: `checkpoints/v2-40k/t5_samples.jsonl`.
+
