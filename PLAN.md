@@ -125,6 +125,23 @@ Not in v1 (keep in mind): 孤平, 三平尾, 拗救 (allowed exceptions), 邻韵
 - Samples: `checkpoints/<run>/t5_samples.jsonl` (seed + poem).
 - **Next (her plan, 11-30):** taste. LLM judge (tested first) → fine-tune on the best poems → DPO with the judge's pairs → maybe real RL later. True distillation (copying the teacher's probabilities) is not possible here: the API hides them, the vocabularies differ, and the teacher isn't better than real Tang poets.
 
+## More data: 金/元/明/清 近体诗 (checked 12-01, not added yet)
+Symptom it would fix: train/val gap 0.37–0.40 while val plateaus = too little data. Source: [Werneror/Poetry](https://github.com/Werneror/Poetry) (MIT, ~853k poems pre-Qin → modern, simplified, CSV per era; rare characters replaced by `?`). Downloaded 13 era files (132 MB) to `data/raw/werneror/` (gitignored). Same `clean_poem` filter as v1, same checker:
+
+| era | rows | 近体 kept | exact dup of ours | rhyme | tones all pass | tone score |
+|---|---|---|---|---|---|---|
+| our train set (唐/宋) | | 180,926 | | 88.1% | 73.6% | 0.954 |
+| 金 | 2,741 | 1,959 | 9 | 89.1% | 72.3% | 0.956 |
+| 元 | 52,452 | 32,177 | **5,315** | 86.7% | 74.0% | 0.954 |
+| 明 | 252,693 | 182,589 | 30 | 85.9% | 79.3% | 0.965 |
+| 清 | 123,156 | 66,225 | 3 | 90.2% | 81.9% | 0.975 |
+
+- **Same rules, same quality of form:** rhyme and tone pass rates match Tang/Song (Ming/Qing follow the tone rules even a bit more strictly). Form mix is similar, with more 七律.
+- **282,950 poems** before dedup → about 2.2× today's data (~23M characters instead of 10.4M).
+- **Must dedup against ALL current poems, incl. val and test**, with `preprocess/dedup.py` (not only exact matches): 元 already shares 5,315 exact copies with our 宋 set (early-Yuan poets were filed under Song). A copy of a test poem in the new train data would make the final eval look better than it is.
+- Unknown characters for the checker: 6.5% of poems (same as Tang/Song).
+- Open choices: mix all eras together (simplest), or add an era tag later (`<明>`) like the poet tags.
+
 ## v1.5 · Learn from the best (decided 11-28)
 **Goal (her call, 12-01): try every technique, for the skills, not only for the best poems.** Same eval for each step (form checker + LLM judge + copy check), so each one is a fair before/after:
 1. **SFT** (supervised fine-tuning) on the curated poems: the pretrain → fine-tune pattern.
