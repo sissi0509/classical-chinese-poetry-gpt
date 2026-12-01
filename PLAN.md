@@ -151,12 +151,12 @@ Symptom it would fix: train/val gap 0.37–0.40 while val plateaus = too little 
 3. **Dedup against ALL of v1 (train + val + test) first**, with the v1 rule (≥80% similar, ≥70% same author). Any copy of a v1 poem is dropped, so nothing leaks into val/test.
 4. **Split the new poems 80/10/10** with the same stratified `split.py` (era × 五/七言 × 4/8 lines).
 5. **Combine:** v2 train = v1 train + new train, v2 val = v1 val + new val, v2 test = v1 test + new test → `data/split_v2/`. New vocab → `data/vocab_v2.json`.
-6. **Report val in two parts** (`evaluate.py --split val` prints both): v1 part (the same poems the old models saw → fair old vs new) and new-era part.
+6. **Report val three ways** (her call, 12-01; `evaluate.py --split val` prints all three): **v1 val** (the same poems the old models saw → the number to compare with every earlier run), **new-era val**, and **combined v2 val** (the headline number for v2 models from now on).
 
 **Train (one change only: the data):** docmask layout, 20k steps, same model, vs docmask-20k. If the val curve is still falling at 20k, a 40k run next.
 **Then the same evals:** fair loss (two parts), form checker (500 poems), judge.
 
-**Tests first:** the loader keeps 4 fields + dynasty; dedup drops a new poem that copies a v1 val poem; v1 split files are byte-identical after the run; v2 = v1 + new (counts add up, no poem in two parts); evaluate reports both val parts.
+**Tests first:** the loader keeps 4 fields + dynasty; dedup drops a new poem that copies a v1 val poem; v1 split files are byte-identical after the run; v2 = v1 + new (counts add up, no poem in two parts); evaluate reports all three val scores.
 
 **Review checklist (for her):** Are the v1 files unchanged (md5)? How many new poems survived dedup, per era? Any v1 val/test poem found in new train? Does the v1-part val loss of the old docmask-20k model stay 3.9075 on the new code?
 
