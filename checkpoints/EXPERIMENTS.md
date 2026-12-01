@@ -188,3 +188,14 @@ Each run has a folder next to this file: `<name>/train.log` (everything printed:
 - Repeats are a little lower (6.4% vs 8–12%), but still 2× the real rate. The loss gain didn't show up as better form, the same lesson as docmask.
 - Samples: `checkpoints/v2-40k/t5_samples.jsonl`.
 
+**Taste, run 9** (LLM judge round 2, `judge/round2/`: 150 poems, blind, mixed in the same batches, 3 Claude helpers, same `judge/PROMPT.md`):
+
+| source | sense | coherence | imagery | feeling | **overall** | sense ≤ 3 (gated) |
+|---|---|---|---|---|---|---|
+| random real (50, new sample) | 8.2 | 7.8 | 6.7 | 6.8 | **7.37** | 0 |
+| long20k (50) | 4.3 | 4.1 | 4.2 | 3.8 | **4.08** | 14 |
+| **v2-40k** (50) | 4.7 | 4.2 | 4.6 | 3.9 | **4.33** | 10 |
+
+- v2-40k is a little ahead (+0.25 overall, fewer nonsense poems: 10 vs 14), but the standard error is ~0.15 per group, so +0.25 is **likely, not proven** (≈1.2 standard errors). Taste is still far below real poems (4.3 vs 7.4).
+- **Only compare inside one round:** the same groups scored higher this round than in round 1 (long20k 4.08 vs 3.83, random 7.37 vs 6.83). The judge drifts between rounds, which is why every round mixes a baseline and real poems into the same batches.
+
