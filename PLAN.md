@@ -54,7 +54,7 @@ Same structure as *Let's build GPT* (token + position embeddings → N × [Layer
 - **Weight tying:** on vs off.
 - **Curated weighting (my idea, v1.5):** sample poems, with curated ×5, vs plain random windows.
 
-## T4 · Form checker (plan approved 11-30; built 11-30: `checker.py`, `preprocess/pingshui.py`, 21 tests)
+## T4 · Form checker (plan approved 11-30; built 11-30: `checker.py`, `preprocess/pingshui.py`, 14 tests)
 Goal: a score for every poem, so models can be compared without anyone judging taste. Real **train** poems are the yardstick: a model is "good at form" when its pass rates get close to the pass rates of real val poems (not 100%: some poems in our data are 古体, which don't follow the tone rules).
 
 **Data: the 平水韵 table** (`preprocess/pingshui.py` → `data/pingshui.json`)
