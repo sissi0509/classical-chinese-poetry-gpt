@@ -19,7 +19,7 @@ Each run has a folder next to this file: `<name>/train.log` (everything printed:
 | 6 | drop03-20k | `--dropout 0.3` (vs. long20k) | 18.23M | 20,000 | 4.0521 (step 19,250) | 58 | **0.273** | V100, 0.083 s/step | gap smaller (0.367 → 0.273), but val **worse by 0.047** (beyond the ±0.01 noise) → keep 0.2 at this length |
 | 7 | pad-20k | `--data-mode padded --batch-size 124` (vs. long20k) | 18.20M | 20,000 | 3.9303 (step 18,750) ⚠️ | 51 | 0.398 | V100, 0.085 s/step | looked best (−0.075) but the test was easier: **fair per-poem eval = 3.9376, a tie with long20k (3.9337)**; plateau ≈3.94 from ~15k; 10/10 samples in form |
 | 8 | **docmask-20k** | `--data-mode docmask` (vs. long20k) | 18.23M | 20,000 | **3.9823** (step 20,000) | **54** | 0.401 | V100, 0.086 s/step | **best layout**: ahead of long20k at every checkpoint; **fair per-poem eval 3.9075 vs 3.9337 (−0.026)**; still falling at 20k; 9/10 samples in form |
-| 9 | v2-40k | `--data v2 --max-iters 40000 --save-at 20000` (vs. long20k: **only the data changes**, packed) | 19.34M | 40,000 | *running* | | | V100 | data v2 = v1 + 274k 金/元/明/清 poems (19.3M train characters vs ~8M); compare at the step-20k snapshot with long20k, then 40k. Fair eval: v1 / new / combined |
+| 9 | **v2-40k** | `--data v2 --max-iters 40000 --save-at 20000` (vs. long20k: **only the data changes**, packed) | 19.34M | 40,000 | 3.7943 (v2 val, step 39,250) | 44 | 0.18 | V100, 0.090 s/step | **best so far: fair v1 val 3.8635 (−0.070 vs long20k)**; same step 20k only −0.008, but gap 0.14 vs 0.37 → it kept learning to 40k; val still falling |
 
 ## Loss curves (train / val)
 
@@ -149,3 +149,27 @@ Each run has a folder next to this file: `<name>/train.log` (everything printed:
 - Not yet measured: run-to-run variation from a different seed. One run each, so −0.026 is likely but not proven beyond seed luck.
 
 **Takeaway after runs 7–8 + fair eval:** document masking is the better layout (−0.026, fair test); padding ties packing once all are tested the same way. Docmask = the layout to build titles (v2b) on.
+
+## Run 9 · v2-40k (12-01) · data v2, the first run on it
+`ARGS="--name v2-40k --data v2 --max-iters 40000 --save-at 20000"` · V100 · job 12296277 (second account), 63 min. Data v2 = v1 + 274,430 金/元/明/清 近体 poems (`data/MANIFEST.md`): 19.3M train characters vs ~8M.
+
+| step | train | val (v2, training-time) | gap |
+|---|---|---|---|
+| 10,000 | 3.889 | 3.981 | 0.09 |
+| 20,000 | 3.741 | 3.879 | 0.14 (long20k: 0.37) |
+| 30,000 | 3.667 | 3.835 | 0.17 |
+| 39,250 (best) | 3.616 | 3.794 | 0.18 |
+
+**Fair per-poem eval** (`evaluate.py`, Mac, every val poem scored from its first character):
+
+| checkpoint | v1 val | new-era val | combined v2 val |
+|---|---|---|---|
+| long20k (v1 data) | 3.9337 | 3.9445 (361 poems skipped: characters v1 never saw) | 3.9398 |
+| v2-40k @ step 20k | 3.9259 | 3.7099 | 3.8036 |
+| **v2-40k @ step 39,250** | **3.8635** | **3.6395** | **3.7367** |
+
+- **More data = the biggest gain so far:** −0.070 on the unchanged v1 val set (docmask gave −0.026).
+- At the same step (20k) it's only −0.008: each step now spends less than half its tokens on Tang/Song. The gain comes from the **small gap**, which let it keep improving for twice as long.
+- Val is still falling at 40k (slowly) → next: 60k steps (run 10), then an LR schedule, then 8 layers.
+- From now on the **combined v2 val** is the headline number; v1 val stays as the column for comparing with runs 1–8.
+
