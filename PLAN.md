@@ -126,6 +126,12 @@ Not in v1 (keep in mind): 孤平, 三平尾, 拗救 (allowed exceptions), 邻韵
 - **Next (her plan, 11-30):** taste. LLM judge (tested first) → fine-tune on the best poems → DPO with the judge's pairs → maybe real RL later. True distillation (copying the teacher's probabilities) is not possible here: the API hides them, the vocabularies differ, and the teacher isn't better than real Tang poets.
 
 ## v1.5 · Learn from the best (decided 11-28)
+**Goal (her call, 12-01): try every technique, for the skills, not only for the best poems.** Same eval for each step (form checker + LLM judge + copy check), so each one is a fair before/after:
+1. **SFT** (supervised fine-tuning) on the curated poems: the pretrain → fine-tune pattern.
+2. **DPO** with pairs the judge + checker pick: preference learning without a live loop.
+3. **RL (GRPO)**: the live loop (write → score → update, with a KL penalty), the DeepSeek-R1 method. Watch for reward hacking.
+The judge must be trusted first (judge/RUBRIC.md: Qwen 7B wasn't; 14B/32B being tested).
+
 Pretrain on everything (form + language), then **fine-tune on the best poems** (taste). This is the same pattern big LLMs follow: pretrain on the whole web, then fine-tune on curated data. The best set alone (~500 poems ≈ 30k characters) is far too small for training from scratch, since the model would just memorize it.
 - **Curated, in the dataset already:** 唐诗三百首 (`蒙学/tangshisanbaishou.json`), 千家诗 (`蒙学/qianjiashi.json`, Tang + Song 诗 mixed, like v1). 宋词三百首 for later.
 - **Famous ≠ good:** the dataset's `rank/` folder has search-engine hit counts per poem. That measures fame, so treat it as a middle tier, not "best".

@@ -4,6 +4,51 @@ A small GPT I build from scratch that writes classical Chinese poems. It starts 
 
 It grows out of [build-gpt](https://github.com/sissi0509/build-gpt), my code-along of Andrej Karpathy's *Let's build GPT*. I'm using the same transformer here, with one Chinese character per token instead of one English letter.
 
+## Results so far (v1, Dec 2026)
+**18.2M-parameter character-level GPT** (6 layers, 6 heads, 384 dims, 128-character context), trained from scratch on 180,926 Tang/Song poems on one school GPU (V100, ~30 min per 20k steps).
+
+**1 · Loss, measured fairly.** Three data layouts, all scored the same way: every val poem on its own row, from its first character (`evaluate.py`).
+
+| Layout | Training-time val | **Fair per-poem val** | Perplexity |
+|---|---|---|---|
+| packed (random 128-char windows) | 4.005 | 3.934 | 51.1 |
+| padded (one poem per row) | 3.930 ⚠️ | 3.938 | 51.3 |
+| **document masking** (packed, attention stops at each poem) | 3.982 | **3.908** | **49.8** |
+
+Padding *looked* best by 0.075, but its val test was easier (every row starts at a poem's first character). With the same test it ties packing. Document masking is the real gain (−0.026). Details: [checkpoints/EXPERIMENTS.md](checkpoints/EXPERIMENTS.md).
+
+**2 · Form, scored by code** (`checker.py`: 平水韵 rhyme groups + 平仄 tone rules). The yardstick is how often **real** poems pass: many poems in the data are 古体 and never followed these rules. 500 poems per model, 5 batches of 100 (± = spread between batches).
+
+| | Rhyme | Tones (all pass) | Tone score | Repeat ≥ 3 |
+|---|---|---|---|---|
+| real train poems (180,926) | 88.1% | 73.6% | 0.954 | 3.3% |
+| packed | 81.6 ± 7.1% | 77.0 ± 3.7% | 0.973 | 8.2% |
+| padded | 82.2 ± 7.2% | 71.2 ± 2.9% | 0.960 | 7.6% |
+| docmask | 78.6 ± 3.0% | 74.4 ± 3.4% | 0.967 | 11.6% |
+
+The models learned the tone rules as well as real poets follow them. Rhyme is a little weaker (near misses: one ending from a neighbouring rhyme group), and they repeat characters 2–3× as often. The three layouts tie on form: lower loss ≠ better form.
+
+**3 · Taste, scored by an LLM judge** (`judge/`). Rubric: sense (a hard gate: a poem that doesn't make sense is capped), coherence, imagery, feeling. 250 poems, shuffled, source hidden.
+
+| Source | Overall (1–10) |
+|---|---|
+| famous (唐诗三百首 / 千家诗) | 8.69 |
+| little-known poems by master poets | 7.53 |
+| random real poems | 6.83 |
+| model (packed) | 3.83 |
+| model (docmask) | 3.91 |
+
+- The judge ranks the groups in the expected order, so the rubric works. Form is mostly learned; **taste is the gap**.
+- **Fame bias, caught:** famous poems the judge *recognised* scored 9.13, the ones it didn't 7.42, about the same as little-known master poems (7.35). Model poems are never recognised, so their scores are text-only.
+- **A small open judge isn't enough:** Qwen2.5-7B ranked the poems with only 0.60 rank agreement and couldn't spot nonsense (model poems: sense 7.8 vs 4.0). <!-- TODO: Qwen 14B / 32B results -->
+
+**Best and worst model poems** (judge overall score):
+> 薄寒沙上宿，夜半值残更。搘策一尊酒，倚栏双目明。月窥生桂影，风过断松声。宿鹭宿前渚，远村归鸟惊。 (6.75)
+>
+> 径斜杨柳绿毵毵，小艇归来半醉酣。打伴老僧痴不耐，只今全在钓鱼庵。 (6.75)
+>
+> 于巴者郢我非吴，何况真风起不诬。蚩蚩灵高犹可测，有求明所得中都。 (2: in form, but word salad)
+
 ## Why character-level
 - In classical Chinese, one character is usually one word.
 - Poem rules are counted in characters: 5 or 7 per line, rhyme on the last character, a given first character for 藏头诗. With one token per character, all of these are easy to check and to enforce while generating.
@@ -12,10 +57,11 @@ It grows out of [build-gpt](https://github.com/sissi0509/build-gpt), my code-alo
 ## Roadmap
 | Version | What it does | Status |
 |---|---|---|
-| v1 | Writes 绝句 / 律诗 (no prompt) + a form checker that scores line length, line count, rhyme | data + tokenizer ready (T1–T2) |
-| v2 | Writes on a classical subject (`<题>秋月<诗>…`) and 藏头诗 (forced first characters) | — |
+| v1 | Writes 绝句 / 律诗 (no prompt) + a form checker (shape, rhyme, 平仄) + an LLM taste judge | **done** (T1–T5 + judge) |
+| v1.5 | Taste: fine-tune on the best poems → DPO with judge pairs → RL (GRPO) | next |
+| v2 | Writes on a classical subject (`<题>秋月<诗>…`) and 藏头诗 (forced first characters) | 藏头诗 done (constrained decoding) |
 | v3 | Poet style (`<李白>`), and a modern subject turned into classical keywords by a big LLM | — |
-| later | KV cache (measure the speedup) · LoRA fine-tune of a small pretrained model (Qwen) to compare · DPO / RL with a code-checked reward (rhyme, 平仄) | — |
+| later | KV cache (measure the speedup) · LoRA fine-tune of a small pretrained model (Qwen) to compare | — |
 
 Details and per-task review checklists: [PLAN.md](PLAN.md).
 
