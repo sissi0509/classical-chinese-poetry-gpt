@@ -61,7 +61,7 @@ First read: both model poems score lowest, and on **sense** as she predicted. Cu
 - **Why it doesn't hurt the main job:** model poems are never recognised (0%), so their scores are text-only. The bias only inflates the famous-poem reference, so never use "matches 唐诗三百首" as the bar; use **unrecognised real poems (~7.4)** as the ceiling and random real (6.8) as "as good as a typical real poem".
 - Next: run Qwen on the same 250 with the same `PROMPT.md`, compare rankings (Spearman) with these scores.
 
-## Results: Qwen2.5-7B-Instruct as judge (12-01, job 12275724 on zhao.xi6, V100 32 GB)
+## Results: Qwen2.5-7B-Instruct as judge (12-01, job 12275724 on the main account, V100 32 GB)
 Same 250 blind poems, same `PROMPT.md`, greedy decoding, one poem per request. 250/250 answers parsed. Engine: **transformers** (vLLM failed, see below); ~6 min including loading. `python -m judge.analyze judge/scores_qwen7b judge/scores_claude`:
 
 | source | sense | coherence | imagery | feeling | **overall** (Qwen) | overall (Claude) |
