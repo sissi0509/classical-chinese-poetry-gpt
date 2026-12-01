@@ -59,6 +59,8 @@ def parse_args():
     ap.add_argument("--tie-weights", action="store_true")
     ap.add_argument("--seed", type=int, default=1337)
     ap.add_argument("--require-cuda", action="store_true", help="stop if no NVIDIA GPU (cluster runs)")
+    ap.add_argument("--save-at", type=int, nargs="*", default=[],
+                    help="also keep the checkpoint at these steps (e.g. 20000), even if it isn't the best")
     ap.add_argument("--data", choices=("v1", "v2"), default="v1", help="v2 = v1 + 金/元/明/清 (data/MANIFEST.md)")
     ap.add_argument("--data-mode", choices=("packed", "padded", "docmask"), default="packed",
                     help="packed = random windows over all poems joined (v1); padded = one poem per row, "
@@ -126,6 +128,10 @@ def log_line(path, message):
     print(message, flush=True)
     with open(path, "a", encoding="utf-8") as f:
         f.write(message + "\n")
+
+
+def snapshot_path(out, step):
+    return Path(out) / f"ckpt_step{step}.pt"
 
 
 class Trainer:
@@ -203,10 +209,10 @@ class Trainer:
         self.model.train()
         return result
 
-    def save_checkpoint(self, step, val_loss):
+    def save_checkpoint(self, step, val_loss, path=None):
         torch.save({"model": self.model.state_dict(), "config": self.cfg.__dict__, "step": step,
                     "val_loss": val_loss, "args": vars(self.args), "special": self.special},
-                   self.out / "ckpt.pt")
+                   path or self.out / "ckpt.pt")
 
     def fit(self):
         """The training loop: every eval_interval steps log the losses and keep the best checkpoint."""
@@ -225,6 +231,8 @@ class Trainer:
                 if losses["val"] < best_val:
                     best_val = losses["val"]
                     self.save_checkpoint(step, best_val)
+                if step in args.save_at:                    # a fixed step, to compare runs at the same step
+                    self.save_checkpoint(step, losses["val"], snapshot_path(self.out, step))
             if step == args.max_iters:
                 break
             x, y, extra = self.get_batch("train")
