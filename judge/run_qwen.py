@@ -46,7 +46,7 @@ def generate_hf(model, prompts, max_tokens, temperature, batch_size=16):
     import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer
     tok = AutoTokenizer.from_pretrained(model, padding_side="left")
-    lm = AutoModelForCausalLM.from_pretrained(model, torch_dtype=torch.float16, device_map="cuda").eval()
+    lm = AutoModelForCausalLM.from_pretrained(model, dtype=torch.float16, device_map="cuda").eval()
     texts = []
     for i in range(0, len(prompts), batch_size):
         chats = [tok.apply_chat_template(p, tokenize=False, add_generation_prompt=True) for p in prompts[i:i + batch_size]]
@@ -64,10 +64,15 @@ def main():
     ap.add_argument("--out", required=True, help="folder for scores.jsonl + raw.jsonl")
     ap.add_argument("--engine", choices=("vllm", "hf"), default="vllm")
     ap.add_argument("--max-tokens", type=int, default=300)
+    ap.add_argument("--batch-size", type=int, default=16, help="hf engine: poems per generate call (smaller = less GPU memory)")
     args = ap.parse_args()
     rubric = Path("judge/PROMPT.md").read_text(encoding="utf-8")
     poems = [line.split(" ", 1) for line in Path("judge/blind.txt").read_text(encoding="utf-8").splitlines()]
-    generate = generate_vllm if args.engine == "vllm" else generate_hf
+    if args.engine == "vllm":
+        generate = generate_vllm
+    else:
+        def generate(model, prompts, max_tokens, temperature):
+            return generate_hf(model, prompts, max_tokens, temperature, batch_size=args.batch_size)
     texts = generate(args.model, [messages_for(rubric, i, p) for i, p in poems], args.max_tokens, 0.0)
     answers = [parse_answer(t, i) for t, (i, _) in zip(texts, poems)]
     out = Path(args.out)
