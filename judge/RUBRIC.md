@@ -60,3 +60,21 @@ First read: both model poems score lowest, and on **sense** as she predicted. Cu
 - **Fame bias is real.** Inside the curated group, recognised poems score 9.13 (n=37) and unrecognised ones 7.42 (n=13), about the same as unrecognised master poems (7.35). So most of curated's lead over master comes from recognition. Caveat: famous poems may also simply be better; this test can't fully separate the two.
 - **Why it doesn't hurt the main job:** model poems are never recognised (0%), so their scores are text-only. The bias only inflates the famous-poem reference, so never use "matches 唐诗三百首" as the bar; use **unrecognised real poems (~7.4)** as the ceiling and random real (6.8) as "as good as a typical real poem".
 - Next: run Qwen on the same 250 with the same `PROMPT.md`, compare rankings (Spearman) with these scores.
+
+## Results: Qwen2.5-7B-Instruct as judge (12-01, job 12275724 on zhao.xi6, V100 32 GB)
+Same 250 blind poems, same `PROMPT.md`, greedy decoding, one poem per request. 250/250 answers parsed. Engine: **transformers** (vLLM failed, see below); ~6 min including loading. `python -m judge.analyze judge/scores_qwen7b judge/scores_claude`:
+
+| source | sense | coherence | imagery | feeling | **overall** (Qwen) | overall (Claude) |
+|---|---|---|---|---|---|---|
+| curated | 9.4 | 8.6 | 7.9 | 8.1 | **8.50** | 8.69 |
+| master | 8.7 | 7.9 | 7.0 | 7.2 | **7.70** | 7.53 |
+| random | 8.5 | 7.5 | 6.6 | 6.9 | **7.39** | 6.83 |
+| long20k | 7.8 | 6.2 | 6.0 | 5.9 | **6.48** | 3.83 |
+| docmask-20k | 8.1 | 6.8 | 6.1 | 6.3 | **6.83** | 3.91 |
+
+- **Same order, much weaker.** Rank agreement with Claude (Spearman) 0.60 overall (sense 0.52), 0.51 inside real poems.
+- **Qwen 7B can't spot nonsense:** model poems get sense 7.8–8.1 (Claude: 4.0) and **0** hit the sense gate (Claude: 36). Example: 注此此功无异策，会看他道有褒标 → Claude sense 3, Qwen 8 ("clear structure and theme").
+- **Real vs model:** a random real poem beats a random model poem 70% of the time with Qwen, 98% with Claude.
+- Qwen never says it recognises a poem (0%), even 唐诗三百首 → its `recognised` flag is useless.
+- **Verdict: not good enough as the judge yet.** Next tries, cheapest first: (1) few-shot: add 3 scored examples to the prompt, incl. a nonsense line scored 2–3; (2) **pairwise** "which poem is better, A or B?" (small models compare better than they score, and DPO needs pairs anyway); (3) a bigger model (Qwen2.5-14B/32B on an A100/H200).
+- **vLLM failure, root cause:** `pip install vllm` gave vLLM 0.34 built on torch 2.14 **cu130** (CUDA 13), but the V100 nodes' NVIDIA driver is 545 (CUDA 12.3): "driver too old". Fix later: a vLLM wheel built for CUDA 12, or a node with a newer driver (check A100/H200). The transformers fallback worked fine.
