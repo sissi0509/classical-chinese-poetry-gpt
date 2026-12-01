@@ -142,6 +142,24 @@ Symptom it would fix: train/val gap 0.37–0.40 while val plateaus = too little 
 - Unknown characters for the checker: 6.5% of poems (same as Tang/Song).
 - Open choices: mix all eras together (simplest), or add an era tag later (`<明>`) like the poet tags.
 
+## Data v2 · plan (her design, 12-01) — waiting for her OK before building
+**Goal:** about 2.2× the training data with the same form rules, while every old result stays comparable.
+
+**Design**
+1. **v1 stays frozen:** `data/split/{train,val,test}.jsonl` and `data/vocab.json` are not touched (copy the vocab to `data/vocab_v1.json`), so old checkpoints keep working.
+2. **New poems** (金/元/明/清, `data/raw/werneror/`): a small loader turns each CSV row into our poem format (`dynasty` = 金/元/明/清, `curated: false`), then the **same steps as v1**: simplify → clean → dedup.
+3. **Dedup against ALL of v1 (train + val + test) first**, with the v1 rule (≥80% similar, ≥70% same author). Any copy of a v1 poem is dropped, so nothing leaks into val/test.
+4. **Split the new poems 80/10/10** with the same stratified `split.py` (era × 五/七言 × 4/8 lines).
+5. **Combine:** v2 train = v1 train + new train, v2 val = v1 val + new val, v2 test = v1 test + new test → `data/split_v2/`. New vocab → `data/vocab_v2.json`.
+6. **Report val in two parts** (`evaluate.py --split val` prints both): v1 part (the same poems the old models saw → fair old vs new) and new-era part.
+
+**Train (one change only: the data):** docmask layout, 20k steps, same model, vs docmask-20k. If the val curve is still falling at 20k, a 40k run next.
+**Then the same evals:** fair loss (two parts), form checker (500 poems), judge.
+
+**Tests first:** the loader keeps 4 fields + dynasty; dedup drops a new poem that copies a v1 val poem; v1 split files are byte-identical after the run; v2 = v1 + new (counts add up, no poem in two parts); evaluate reports both val parts.
+
+**Review checklist (for her):** Are the v1 files unchanged (md5)? How many new poems survived dedup, per era? Any v1 val/test poem found in new train? Does the v1-part val loss of the old docmask-20k model stay 3.9075 on the new code?
+
 ## v1.5 · Learn from the best (decided 11-28)
 **Goal (her call, 12-01): try every technique, for the skills, not only for the best poems.** Same eval for each step (form checker + LLM judge + copy check), so each one is a fair before/after:
 1. **SFT** (supervised fine-tuning) on the curated poems: the pretrain → fine-tune pattern.
