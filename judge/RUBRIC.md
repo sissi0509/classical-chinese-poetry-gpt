@@ -37,7 +37,9 @@ Reason **before** the scores, so the judge thinks first (this helps small models
 
 First read: both model poems score lowest, and on **sense** as she predicted. Curated vs random isn't separated yet (one good random poem, J007), and recognising a famous poem is a real risk.
 
-## Open questions for her
-1. Keep 4 criteria, or add **新意 freshness** (clichés, repeated phrases)?
-2. Sense as a hard gate (≤3 caps the overall), or just one of the 4?
-3. Fame bias: also add 50 curated poems the judge is *unlikely* to know, or ask the judge to flag poems it recognises?
+## Decisions (11-30)
+- **Sense is a hard gate** (her call): sense ≤ 3 → overall = sense.
+- **No separate freshness criterion:** "fresh" is already part of imagery, and fewer criteria make a judge more consistent (especially a small one like Qwen). Repetition and copying are measured in code instead: the checker's repeat count, plus a copy check (lines that appear word-for-word in the train set).
+
+## Open question
+- Fame bias: a judge may score a poem high because it *recognises* it (J005), not because of the text. Fix: add 50 good but little-known poems, and/or have the judge say when it recognises a poem.
