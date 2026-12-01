@@ -41,5 +41,22 @@ First read: both model poems score lowest, and on **sense** as she predicted. Cu
 - **Sense is a hard gate** (her call): sense ≤ 3 → overall = sense.
 - **No separate freshness criterion:** "fresh" is already part of imagery, and fewer criteria make a judge more consistent (especially a small one like Qwen). Repetition and copying are measured in code instead: the checker's repeat count, plus a copy check (lines that appear word-for-word in the train set).
 
-## Open question
-- Fame bias: a judge may score a poem high because it *recognises* it (J005), not because of the text. Fix: add 50 good but little-known poems, and/or have the judge say when it recognises a poem.
+- **Fame bias, both fixes (her call):** a 5th group of 50 little-known poems by master poets (not curated; ≤3 per poet so 陆游 doesn't flood it), and a `"recognised"` flag in the judge's answer. The prompt the judge sees is `judge/PROMPT.md` (the same file Qwen will get).
+
+## Results: Claude as judge, 250 poems (11-30)
+5 fresh Claude helpers, 50 poems each, saw only `PROMPT.md` + their blind batch (`judge/scores_claude/`). `python -m judge.analyze judge/scores_claude`:
+
+| source | n | sense | coherence | imagery | feeling | **overall** | recognised |
+|---|---|---|---|---|---|---|---|
+| curated (famous) | 50 | 9.5 | 9.1 | 8.0 | 8.2 | **8.69** | 74% |
+| master (little-known) | 50 | 8.5 | 7.9 | 6.8 | 6.9 | **7.53** | 12% |
+| random real | 50 | 7.6 | 7.3 | 6.1 | 6.2 | **6.83** | 2% |
+| long20k | 50 | 4.0 | 3.9 | 4.1 | 3.6 | **3.83** | 0% |
+| docmask-20k | 50 | 4.1 | 4.0 | 4.0 | 3.6 | **3.91** | 0% |
+
+- **The rubric passes:** curated > master > random real > model poems, and the order holds on every criterion.
+- **Real vs model is a big gap** (6.8+ vs 3.9). 36 of 100 model poems hit the sense gate (≤ 3); none score above 6.75. Lowest real poem: 3.75.
+- **long20k vs docmask: a tie** (3.83 vs 3.91), the same as in the form scores.
+- **Fame bias is real.** Inside the curated group, recognised poems score 9.13 (n=37) and unrecognised ones 7.42 (n=13), about the same as unrecognised master poems (7.35). So most of curated's lead over master comes from recognition. Caveat: famous poems may also simply be better; this test can't fully separate the two.
+- **Why it doesn't hurt the main job:** model poems are never recognised (0%), so their scores are text-only. The bias only inflates the famous-poem reference, so never use "matches 唐诗三百首" as the bar; use **unrecognised real poems (~7.4)** as the ceiling and random real (6.8) as "as good as a typical real poem".
+- Next: run Qwen on the same 250 with the same `PROMPT.md`, compare rankings (Spearman) with these scores.

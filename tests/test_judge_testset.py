@@ -30,3 +30,10 @@ def test_blind_text_hides_the_source():
     text = blind_text(items)
     assert "curated" not in text and "long20k" not in text and "random" not in text
     assert all(f"{it['id']} {it['poem']}" in text for it in items)
+
+
+def test_master_poems_are_by_a_master_and_not_curated():
+    from judge.make_testset import is_master
+    assert is_master({"author": "杜甫", "curated": False})
+    assert not is_master({"author": "杜甫", "curated": True})        # famous: already in the curated group
+    assert not is_master({"author": "无名氏", "curated": False})
