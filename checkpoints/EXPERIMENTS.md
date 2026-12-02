@@ -284,3 +284,18 @@ Jobs 12305160 / 12305161 (second account), V100, `gpu` partition, 2.5 h / 2.4 h.
 - **Pooled, the picture matches the loss:** deep best (4.80), then wide (4.65), then 60k (4.54). Deep vs 19M-60k: +0.26 (≈1.7 standard errors: likely). Every v2 model beats long20k; deep by +0.51 (≈3.5 SE: real).
 - So the earlier "taste is flat" conclusion was too strong: taste does follow loss, slowly. Still far from real poems (4.8 vs 6.9).
 
+**Taste, rounds 3 + 3b + 3c pooled = 150 poems per group** (3c = 250 more new poems, same design). * = code checks on exactly these judged poems; "copied lines" = lines that appear word for word in any of the 500,590 real poems (data v2 train + val + test).
+
+| group | r3 | r3b | r3c | sense | coherence | imagery | feeling | **taste (150)** | nonsense | rhyme* | tones* | repeat ≥3* | copied lines* |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| random real | 7.18 | 6.53 | 6.87 | 7.7 | 7.3 | 6.2 | 6.3 | **6.86 ± 0.08** | 0 | 84% | 65% | 2% | (real) |
+| long20k | 4.45 | 4.14 | 4.14 | 4.5 | 4.2 | 4.4 | 4.0 | **4.24 ± 0.08** | 29 | 83% | 75% | 5% | 1 / 946 |
+| v2-60k | 4.72 | 4.37 | 4.78 | 4.9 | 4.5 | 4.7 | 4.4 | **4.62 ± 0.09** | 16 | 89% | 82% | 8% | 3 / 924 |
+| **v2-deep12** | 4.64 | 4.95 | 4.75 | 5.1 | 4.7 | 5.0 | 4.4 | **4.78 ± 0.09** | 18 | 77% | 78% | 7% | 3 / 1,002 |
+| v2-wide512 | 4.79 | 4.50 | 4.88 | 5.0 | 4.6 | 4.9 | 4.4 | **4.73 ± 0.10** | 20 | 83% | 78% | 7% | 3 / 940 |
+
+- **Final taste picture:** every v2 model clearly beats long20k (+0.4 to +0.5, ≈4 standard errors). Deep (4.78) and wide (4.73) tie; both are a little above the 19M model (4.62, ≈1.2 SE: likely, not proven). Round-to-round swings of ±0.3 show why one round of 50 was not enough.
+- **No memorising:** only 1–3 of ~950 generated lines per model appear word for word in any real poem. The models write new lines.
+- One empty poem each from deep and wide (the model ended the poem at its first character) counts as a failure (score 1).
+- **Best poems per group** (all copy-checked: no line copied): see `judge/BEST_POEMS.md`.
+
