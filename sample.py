@@ -40,9 +40,17 @@ class Sampler:
     @torch.no_grad()
     def poem(self, temperature=1.0, max_new_tokens=100):
         """One poem: start after "\\n" (or <BOS>), let the model write until it writes "\\n"."""
-        start = torch.tensor([[self.start]], device=self.device)
-        ids = self.model.generate(start, max_new_tokens, temperature, stop_token=self.newline)[0, 1:].tolist()
-        return self.tok.decode(ids).strip()
+        return self.tok.decode(self.poem_ids(temperature, max_new_tokens)).strip()
+
+    @torch.no_grad()
+    def poem_ids(self, temperature=1.0, max_new_tokens=100):
+        """The ids of one poem (without the start id). Uses next_id, so special tags are never written."""
+        ids = [self.start]
+        for _ in range(max_new_tokens):
+            ids.append(self.next_id(ids, temperature))
+            if ids[-1] == self.newline:
+                break
+        return ids[1:]
 
     @torch.no_grad()
     def next_id(self, ids, temperature=1.0, banned=()):

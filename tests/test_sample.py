@@ -57,3 +57,26 @@ def test_padded_model_starts_from_bos_and_never_writes_specials():
     assert s.start == special["bos"]
     poem = s.acrostic("春夏秋冬", line_len=5)
     assert re.fullmatch(r"([^，。\n]{5}，[^，。\n]{5}。){2}", poem)   # specials decode to nothing, so form is exact
+
+
+class TagLovingModel(torch.nn.Module):
+    """Fake model that almost always wants to write a special tag (logit 50 vs 0)."""
+    def __init__(self, vocab_size, tag_ids):
+        super().__init__()
+        self.cfg = GPTConfig(vocab_size=vocab_size, block_size=64, n_layer=1, n_head=1, n_embd=8)
+        self.vocab_size, self.tag_ids = vocab_size, list(tag_ids)
+
+    def forward(self, x):
+        logits = torch.zeros(x.shape[0], x.shape[1], self.vocab_size)
+        logits[..., self.tag_ids] = 50.0
+        return logits, None
+
+
+def test_free_poem_never_writes_the_tags():
+    # v3 (Beyond Poems): <POEM>/<PROSE> decode to "", so a tag written mid-poem would be invisible in the text.
+    torch.manual_seed(0)
+    tok = CharTokenizer(list("\n，。春夏秋冬山水月风花云雨"))
+    special = {"bos": tok.vocab_size, "pad": tok.vocab_size + 1, "poem": tok.vocab_size, "prose": tok.vocab_size + 1}
+    s = Sampler(TagLovingModel(tok.vocab_size + 2, [special["bos"], special["pad"]]), tok, device="cpu", special=special)
+    ids = s.poem_ids(max_new_tokens=30)
+    assert ids and not set(ids) & {special["bos"], special["pad"]}
