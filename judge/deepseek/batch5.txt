@@ -1,0 +1,70 @@
+You are judging classical Chinese poems (Tang/Song 诗). Score only taste; form (line length, rhyme, 平仄) is checked elsewhere, so ignore it.
+
+Score each poem 1-10 on four criteria:
+1. sense (通顺): Is every line real, readable classical Chinese: real words, working grammar, no invented phrases?
+   1-3 several lines are word salad · 4-6 one or two lines don't parse or a phrase is made up · 7-8 all lines read, a word or two feel forced · 9-10 every line is natural and exact
+2. coherence (连贯): Do the lines belong to one poem: one scene or topic, couplets that connect, an ending that lands?
+   1-3 lines are unrelated · 4-6 a topic, but lines drift or jump · 7-8 clear progression, small jumps · 9-10 each couplet builds on the last; the ending turns or closes
+3. imagery (意象): Are the images concrete and fresh, and do they fit together?
+   1-3 none, or clashing · 4-6 generic stock images stacked (山 水 月 风) · 7-8 concrete, they fit the scene · 9-10 vivid, surprising, exactly chosen
+4. feeling (情感): Does a clear feeling or point come through (意境)?
+   1-3 none · 4-6 vague or only stated ("愁") · 7-8 felt through the images · 9-10 moving; image and feeling merge
+
+Judge only the text in front of you. Do not reward a poem for being famous or by a famous poet.
+If you recognise the poem (you know its title or author), set "recognised": true, otherwise false.
+
+Answer with one JSON line per poem, reason first, nothing else:
+{"id": "J001", "reason": "one or two sentences", "recognised": false, "sense": 4, "coherence": 3, "imagery": 3, "feeling": 3}
+
+There are 50 poems below (J201–J250). Score every one of them, in order, one JSON line each, and nothing else.
+
+J201 五云深锁洞门深，蹑屐攀萝特地寻。烟霭不藏尘外路，神仙遗下水中金。喜游汗漫华胥宅，重忆崆峒至道心。不得方平同一醉，红霞零落我罇琴。
+J202 夕漏起遥恨，虫响乱秋阴。反复相思字，中有故人心。
+J203 楚岸朔风疾，天寒鸧鸹呼。涨沙霾草树，舞雪渡江湖。吹帽时时落，维舟日日孤。因声置驿外，为觅酒家垆。
+J204 知君匪午不闻弦，老泪多悬古渡船。莫恨长安偏爱惜，祇应天地本无偏。
+J205 升元古寺宝灵珠，照影东西与众殊。本为仁皇贲潜府，岂知今日镇留都。
+J206 长安春色归，先入青门道。绿杨不自持，从风欲倾倒。海燕还秦宫，双飞入帘栊。相思不相见，托梦辽城东。
+J207 忠胆支情重，声名奕世豪。事非轻远道，道要晚山遭。相府甘泉梦，诸军齐剑军。齐名竟不免，天地尚丘臯。
+J208 幽林归独卧，滞虑洗孤清。持此谢高鸟，因之传远情。日夕怀空意，人谁感至精。飞沈理自隔，何所慰吾诚。
+J209 榕楼饮日君豪甚，岂料凄凉雪满头。横鹗几回宾上国，栖鸾一老殡南州。拜经传业源流在，作赋摩空取次休。诗卷旧人无十九，箫笳何去暮云愁。
+J210 天籁忽泠然，山寒云易昏。瀹茶来咒士，脱壳调腥源。石冷苔痕重，汤翻药绠喧。兹辰谁不厌，永日破禅门。
+J211 洛阳春霁绝尘埃，嵩少烟岚画障开。草色花光惹襟袖，箫声歌响隔楼台。人心便觉闲多少，马足方知倦往来。愁上中桥桥上望，碧波东去夕阳催。
+J212 万户伤心生野烟，百僚何日更朝天。秋槐叶落空宫里，凝碧池头奏管弦。
+J213 切切黄昏霁色交，就中光景已萧条。田中垂老人无寐，枫叶丹心已落凋。
+J214 六琯炎炎正北风，银台密密万家通。散帘聊伴春消息，蜡炬初凝欲雪融。
+J215 珠弹繁华子，金羁游侠人。酒酣白日暮，走马入红尘。
+J216 禅藏成太末，春暖遍诸天。静夜江山静，秋深鼓角偏。讲坛分虎尾，凿水隠鱼舷。此日吟玄度，都忘晚岁年。
+J217 天子念西疆，咨君去不遑。垂银棘庭印，持斧柏台纲。雪下天山白，泉枯塞草黄。伫闻河陇外，还继海沂康。
+J218 傲吏身闲笑五侯，西江取竹起高楼。南风不用蒲葵扇，纱帽闲眠对水鸥。
+J219 四十钻燧岸渠横，进退归来却未成。竹帛相传流水至，果林先认故人行。江湖错讶涛波阔，风雨难忘耒耜征。未必诸公常恨晚，便应归傍老林行。
+J220 旧有潢汚泊，今为白水塘。笙歌闻四面，楼阁在中央。春变烟波色，晴添树木光。龙泉信为美，莫忘午桥庄。
+J221 故人具鸡黍，邀我至田家。绿树村边合，青山郭外斜。开筵面场圃，把酒话桑麻。待到重阳日，还来就菊花。
+J222 信书成自误，经事渐知非。今日临岐别，何年待汝归。
+J223 汉庭荣巧宦，云阁薄边功。可怜骢马使，白首为谁雄。
+J224 一片花飞减却春，风飘万点正愁人。且看欲尽花经眼，莫厌伤多酒入唇。江上小堂巢翡翠，花边高冢卧麒麟。细推物理须行乐，何用浮名绊此身。
+J225 武丁命傅说，治国如和羹。天亦命放翁，用此以养生。抑过补不足，辅相其适平。千岁汝自有，不必师广成。
+J226 为梁草奏枉忠臣，李固夤缘遂杀身。南郡何须施绛怅，应无面目见时人。
+J227 酒盏鲈鱼淡淡丹，年年愁绪苦难瞒。潮生一雨邯郸梦，江带寒流衮衮寒。柳外每惊飞雪尽，竹边聊共读书看。不知何日江湖梦，纵有仙人醉墨端。
+J228 柳颦梅笑各相恼，诗债棋雠俱见寻。莫道幽居无一事，春来风物总关心。
+J229 掷地春蓑被冷摇，一声箫管动林椒。风餐雾露金茎重，雨泻云容玉髓焦。才徙危机发遗爱，不知夭阏解知尧。山城城郭真难老，只恐城笳别调焦。
+J230 物情知向道边开，忍向清香覆酒杯。欲见岁寒开已谢，更凭诗兴遣心来。
+J231 诸侯分楚郡，饮饯五溪春。山水清晖远，俱怜一逐臣。
+J232 何处秋风至，萧萧送鴈群。朝来入庭树，孤客最先闻。
+J233 眼看云鹤不相随，何况尘中事作为。好伴羽人深洞去，月前秋听玉参差。
+J234 万里来还去，能忘问启居。休寻吊湘赋，早就过江书。身健何妨晚，名高勿苦疎。房湖风雨榻，独夜意何如。
+J235 边头何惨惨，已葬霍将军。部曲皆相吊，燕南代北闻。功勋多被黜，兵马亦寻分。更遣黄龙戍，唯当哭塞云。
+J236 拥棹向惊湍，巫峰直上看。削成从水底，耸出在云端。暮雨晴时少，啼猿渴下难。一闻神女去，风竹扫空坛。
+J237 行人魄动风森森，两崖奔黑愁太阴。不知七十二洞处，侧足下窥云海深。闻有神龙依佛住，枨触须臾召雷雨。两川稻熟须好晴，我亦闲游神勿惊。
+J238 灵潭访我独攒眉，三百年来自古悲。倦客定谁为底事，偷闲终自是然知。邂逅故人情义笃，纪行及老发兴衰。逢人莫怪频怊怅，祇对书窗话别离。
+J239 青李扶疏禽自来，清真逸少手亲栽。深红浅紫从争发，雪白鹅黄也斗开。
+J240 辟谷移高入旧山，泸南堰上看潺湲。却愁太极偏怜气，加把新功善所难。更使重来玉麟楦，也胜啼处镜鱼斑。金门岭上须缄句，莫遣渠侬说介关。
+J241 秋水通沟洫，城隅进小船。晚凉看洗马，森木乱鸣蝉。菱熟经时雨，蒲荒八月天。晨朝降白露，遥忆旧青氊。
+J242 矮蕊裁成急活诗，晚来犹挂作行衣。无端正在柔风里，莫误移舟过柳隄。
+J243 太守元龙感，班行太子贤。匣藏八哀剑，寺辨十围阡。佚老分标遍，高义智力偏。残阳有佳事，终与泪俱传。
+J244 非庄非宅非兰若，竹树池亭十亩余。非道非僧非俗吏，褐裘乌帽闭门居。梦游信意宁殊蝶，心乐身闲便是鱼。虽未定知生与死，其间胜负两何如。
+J245 仙其来分得官铭，曾见高斋作步兵。天上相知兄弟念，江头相遇管弦情。孤舟自著犹能健，独我穷无不死争。明月扁舟长坎坷，夜归台省听蛩鸣。
+J246 林暗草惊风，将军夜引弓。平明寻白羽，没在石棱中。
+J247 薄寒沙上宿，夜半值残更。搘策一尊酒，倚栏双目明。月窥生桂影，风过断松声。宿鹭宿前渚，远村归鸟惊。
+J248 解殡归年宅，怡言最爱诗。夜寒书易老，寒冷雨频吹。破屋怜灯火，深帘忆画眉。如何五十里，终日共襟期。
+J249 芳原绿野恣行时，春入遥山碧四围。兴逐乱红穿柳巷，困临流水坐苔矶。莫辞盏酒十分醉，秪恐风花一片飞。况是清明好天气，不妨游衍莫忘归。
+J250 远水悠然碧，远山天际苍。中有山水人，寄我十远章。我时在高楼，徙倚观八荒。亦复有远意，千载不相忘。

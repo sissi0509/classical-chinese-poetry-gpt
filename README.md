@@ -53,7 +53,8 @@ A lower loss means the model predicts the next character better; it does not pro
 **Can the LLM judge be trusted?** Checked before using it (250 real and model poems, shuffled, source hidden):
 - It ranks real poems in the expected order: famous anthology poems 8.69 > little-known poems by master poets 7.53 > random real poems 6.83 > model poems 3.8–3.9.
 - **Fame bias, caught:** famous poems the judge *recognised* scored 9.13, the ones it didn't 7.42, about the same as the little-known master poems. Model poems are never recognised, so their scores are text-only.
-- **A small open judge isn't enough:** Qwen2.5-7B agreed with the ranking only 0.60 (Spearman) and couldn't spot nonsense (it gave model poems 7.8 for sense, Claude 4.0). Qwen2.5-14B does better (0.74, and it no longer calls nonsense fluent) but scores everything harshly, so real and model poems blur together (a real poem wins 72% of the time, with Claude 96%). Claude stays the judge; a 32B check is queued.
+- **A small open judge isn't enough:** Qwen2.5-7B agreed with the ranking only 0.60 (Spearman) and couldn't spot nonsense (it gave model poems 7.8 for sense, Claude 4.0). Qwen2.5-14B does better (0.74) but scores everything harshly, so real and model poems blur together.
+- **A second strong judge agrees:** DeepSeek, run by hand on the same 250 poems, agrees with Claude at **0.91** and keeps the same order of every group. Two very different models agreeing is the best evidence that the taste score measures the poems. Claude stays the main judge (it separates real from model poems best: 96% vs 87%), DeepSeek is the cross-check.
 
 ## How it developed
 | stage | what changed | fair loss ↓ | rhyme / tones (平仄) ↑ | taste ↑ (LLM judge, /10) | what I learned |

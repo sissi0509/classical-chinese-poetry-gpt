@@ -1,0 +1,70 @@
+You are judging classical Chinese poems (Tang/Song 诗). Score only taste; form (line length, rhyme, 平仄) is checked elsewhere, so ignore it.
+
+Score each poem 1-10 on four criteria:
+1. sense (通顺): Is every line real, readable classical Chinese: real words, working grammar, no invented phrases?
+   1-3 several lines are word salad · 4-6 one or two lines don't parse or a phrase is made up · 7-8 all lines read, a word or two feel forced · 9-10 every line is natural and exact
+2. coherence (连贯): Do the lines belong to one poem: one scene or topic, couplets that connect, an ending that lands?
+   1-3 lines are unrelated · 4-6 a topic, but lines drift or jump · 7-8 clear progression, small jumps · 9-10 each couplet builds on the last; the ending turns or closes
+3. imagery (意象): Are the images concrete and fresh, and do they fit together?
+   1-3 none, or clashing · 4-6 generic stock images stacked (山 水 月 风) · 7-8 concrete, they fit the scene · 9-10 vivid, surprising, exactly chosen
+4. feeling (情感): Does a clear feeling or point come through (意境)?
+   1-3 none · 4-6 vague or only stated ("愁") · 7-8 felt through the images · 9-10 moving; image and feeling merge
+
+Judge only the text in front of you. Do not reward a poem for being famous or by a famous poet.
+If you recognise the poem (you know its title or author), set "recognised": true, otherwise false.
+
+Answer with one JSON line per poem, reason first, nothing else:
+{"id": "J001", "reason": "one or two sentences", "recognised": false, "sense": 4, "coherence": 3, "imagery": 3, "feeling": 3}
+
+There are 50 poems below (J001–J050). Score every one of them, in order, one JSON line each, and nothing else.
+
+J001 版筑空山号古松，解颐之乐本无中。奚奴谩说年来贵，有子还同刺史功。当日斲盆才㶁㶁，他乡择地可栽松。客来欲笑宾寮晚，又踏丰阡数仞峰。
+J002 别后情留岁，移家念有秋。藤今联古屋，梧半掩荒洲。野鹤亲三岛，逋鱼寄一丘。到乡春尚浅，卖得白苹洲。
+J003 霜露晚凄凄，高天逐望低。远烟盐井上，斜景雪峰西。故国犹兵马，他乡亦鼓鼙。江城今夜客，还与旧乌啼。
+J004 纤吹浮云荐，非因散巧楼。灵俦不可觌，仙溪泛悠悠。
+J005 高冈倚曲直嶕峣，高盖雍容想寂寥。前临万壑皆民俗，中起千年是圣朝。注此此功无异策，会看他道有褒标。今时勋业追前哲，愿听优游息阿娇。
+J006 翠釜瓢蟠玉涧芝，搉酤从海享吾师。梅花天下传书府，谢事曾呈省见诗。越客往还青琐闼，汉官归赴赤松期。清朝久益清光好，惭愧躬耕接棣词。
+J007 给使蒙恩寄，思君见老成。驴游客寺静，鹰泪驿楼明。观柳新诗就，观梅旧事成。封侯写芳信，有志若为情。
+J008 紫浪城西是昔年，水边双立醉屏边。命穷更访天开处，不管机禽寄耳边。
+J009 颇怪飞流似类仙，奇奇独爱一家贤。只凭幽僻䌷书地，要是吾家行乐天。
+J010 八月湖水平，涵虚混太清。气蒸云梦泽，波撼岳阳城。欲济无舟楫，端居耻圣明。坐观垂钓者，空有羡鱼情。
+J011 洛阳访才子，江岭作流人。闻说梅花早，何如北地春。
+J012 南方虎踞徧千层，就养龟池乐孟曾。置酒纷纶江渺渺，卷帘高卷海溟澄。香浮本自无机物，势比常疑有会乘。珍重人间有情分，直须先借建炎蒸。
+J013 道由白云尽，春与青溪长。时有落花至，远随流水香。闲门向山路，深柳读书堂。幽映每白日，清辉照衣裳。
+J014 到此东山安在哉，景阳千里眺楼台。霏微无处吞无尽，霭霭无心拨不来。日恋神丹亲羽驾，风和乌帽带飞埃。怪来聚散何时了，岂是嫦娥玉女猜。
+J015 羡君养术走田庐，局面常须课事枢。更欲向前容鬓白，𬬻香独殿紫皇居。
+J016 不饮何曾饮浩然，漂漂家苦百余年。毗卢不得将何事，去此将谁与细旃。
+J017 十年不见故园春，余彩犹浓照眼新。谁见地闲偏出郭，只余园浸作比邻。静娟蛙黾鸣田字，深近烟芜长棘榛。会向麒麟旧文字，画成无处访荀陈。
+J018 舌端可栩遇时难，负郭从容妄作难。一脉伏波经十载，九原佳趣不教阑。诸公虽老犹方寸，万里闲愁祗倚栏。况有前身多病在，吟边无处著衣难。
+J019 于巴者郢我非吴，何况真风起不诬。蚩蚩灵高犹可测，有求明所得中都。
+J020 千里莺啼绿映江，水村山郭酒旗风。南朝四百八十寺，多少楼台烟雨中。
+J021 九扈鸣已晚，楚乡农事春。悠悠故池水，空待灌园人。
+J022 香消月到午桥阳，忽见东风一味香。傍竹系舟频整耳，笑谭茶碗度溪墙。
+J023 寒山转苍翠，秋水日潺湲。倚杖柴门外，临风听暮蝉。渡头余落日，墟里上孤烟。复值接舆醉，狂歌五柳前。
+J024 不分老铃下，苦来惊我眠。要知甘寝处，最是欲明天。未了公家事，难销月俸钱。坐曹临讼罢，残烛正荧然。
+J025 剪叶霜风劲，关门谢远游。深村梅映雪，前浦水明楼。蜜熟蜂衙放，膻残蚁阵收。地炉无兽炭，炙背补衣裘。
+J026 边城秋意老，寒色到庭除。雨久苔花暗，风髙柳叶疏。异乡思骨肉，多病喜方书。岂是无归计，东阳故有居。
+J027 邂逅茫茫一笑新，山川笑语自由人。一樽为酌为佳句，诗是风骚白璧人。
+J028 华表高层会一峰，苍苍云鹤尚垂翅。见君细说西来行，老树仙翁自移种。
+J029 狐狸九地起妖氛，蹑叶纷肩始见君。不信苦吟攀铁鹞，犹堪小立傍天云。果存党锢余人骨，见说当年老桧勋。曾到昭陵按残冢，好辞扬羡厌纷纷。
+J030 皓魄当天晓镜升，云间仙籁寂无声。平分秋色一轮满，长伴云衢千里明。狡兔空从弦外落，妖蟆休向眼前生。灵槎拟约同携手，更待银河彻底清。
+J031 妙龄次是周公传，题记由来旧更同。已矣琼瑶犹阻典，只应今日在齐贤。
+J032 少小学书劒，秦吴多岁年。归来一登眺，陵谷尚依然。岂意餐霞客，溘随朝露先。因之问闾里，把臂几人全。
+J033 三朝幕府旧知名，趋府才华半面名。呼上圣朝勤动佐，却来宫女看升平。二年不出客星客，九奏未沾班露声。紫阁皂溪虽有状，却惭窃语却无名。
+J034 朔风高紧掠河楼，白鼻䯄郎白罽裘。有个当垆明似月，马鞭斜揖笑回头。
+J035 真隠幽深不可寻，重重松树锁龙吟。回头且看青山好，付与飞来绿满林。
+J036 尝闻清水岩，空洞极明好。虎狼迁部曲，钟鼓天击考。云生卧龙石，水入炼丹灶。有意携管弦，山祇应洒扫。
+J037 河阳新妇子，木塔老婆禅。临济小厮儿，却具一只眼。
+J038 西山白雪三奇戍，南浦清江万里桥。海内风尘诸弟隔，天涯涕泪一身遥。唯将迟暮供多病，未有涓埃荅圣朝。跨马出郊时极目，不堪人事日萧条。
+J039 百劫难过小睡时，先生鼻息顿玄微。林泉自有三年约，更郡端须一笑幽。玉局卿卿还就去，黄金牛子总同归。春风咫尺无机事，自古由来可得依。
+J040 报道诸公不敢唐，仰瞻爽气满沧波。朝来不是无消息，未见元龙便著罗。
+J041 促织朝衫拟调弦，端如我鬓已皤然。冷如秋雁长相待，寒极荒鸿不拟前。梦断到家疑失计，古来爱月为留连。物华不改增光景，他日重来倘在仙。
+J042 花枝惊匝地，红蕚压深红。雪许春寒渌，霜催旦暮红。
+J043 梅未经霜已满枝，已催枝上小儿嬉。诵诗工最师诗苦，催种阴晴自在宜。
+J044 谁将父母早鹰扬，年代京河隔鴈行。好是送君登桂苑，合留去者醉杨乡。花开难把诗人恋，山远犹闻月桂香。野老杯盘会心识，蓑衣蓑笠不归乡。
+J045 昔有青春曲，今重绛帐书。旌幢来旧市，牌印灭残书。地古民心悦，江清句思疏。暮年裁赐帛，名利不关渠。
+J046 谁谓伤心画不成，画人心逐世人情。君看六幅南朝事，老木寒云满故城。
+J047 万里长江上，风多送我归。浮生只种柳，春草长依依。亭下长溪口，风前白鸟飞。关东拥物气，何日问归飞。
+J048 天地英雄气，千秋尚凛然。势分三足鼎，业复五铢钱。得相能开国，生儿不象贤。凄凉蜀故妓，来舞魏宫前。
+J049 艳歌能起关山恨，红烛偏凝寒塞情。况是池塘风雨夜，不堪丝管尽离声。
+J050 胸中风月浩无尘，此地还能有古人。尽为诗编笔生活，可无心地苦思亲。可怜燕翼方搜物，试问江云颇丧身。怜我老无驱使在，敢将禾黍报平津。

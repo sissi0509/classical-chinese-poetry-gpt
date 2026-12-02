@@ -102,3 +102,29 @@ Same 250 blind poems, same `PROMPT.md`, greedy decoding, 250/250 parsed (`judge/
 - It no longer calls word salad fluent (model sense 4.4, near Claude's 4.1), but it rarely gives the very low sense scores that separate nonsense (2 gate hits vs 36).
 - **It ranks the two models the other way:** long20k 3.77 > docmask 3.41, while Claude has them tied (3.83 vs 3.91). Model-vs-model gaps this small are exactly where a weaker judge's noise decides.
 - **Verdict:** Claude stays the judge. 14B is useful as a second opinion on big differences (real vs model, data v1 vs v2), not on small ones. The 32B job is still waiting for a free node.
+
+## Results: DeepSeek as judge (12-01, by hand in the DeepSeek chat, default mode)
+Same 250 blind poems and `PROMPT.md`, 5 batches of 50, a new chat per batch (`judge/deepseek/`, answers in `judge/scores_deepseek`).
+
+**Alignment check (new):** every answer's reason quotes phrases from a poem, so I checked that the quotes come from *that* poem. In the first batch 3, from J105 on, every answer described the *next* poem (21 of 24 checkable reasons): DeepSeek had slipped one line in a long list, so the scores sat on the wrong poems (agreement with Claude dropped to 0.67). That batch is kept in `judge/scores_deepseek_bad/` and was redone as two halves of 25 in new chats; the redo and all other batches match their own poems (≥ 97%). **Lesson: check alignment for any judge that answers a long list in one reply.**
+
+| source | sense | coherence | imagery | feeling | **overall** (DeepSeek) | Claude |
+|---|---|---|---|---|---|---|
+| curated | | | | | **8.72** | 8.69 |
+| master | | | | | **7.18** | 7.53 |
+| random | | | | | **6.50** | 6.83 |
+| long20k | | | | | **4.22** | 3.83 |
+| docmask-20k | 4.6 | 4.4 | 4.4 | 3.8 | **4.28** | 3.91 |
+
+| | Qwen 7B | Qwen 14B | **DeepSeek** | Claude |
+|---|---|---|---|---|
+| rank agreement with Claude (Spearman, 250 poems) | 0.60 | 0.74 | **0.91** | 1 |
+| … inside real poems only | 0.51 | 0.43 | **0.77** | 1 |
+| a random real poem beats a model poem | 67% | 72% | **87%** | 96% |
+| model poems hitting the sense gate (sense ≤ 3) | 0 | 2 | **16** | 36 |
+
+- **DeepSeek is the best second judge by far:** group averages within 0.4 of Claude's, the same order, and it separates real from model poems. Two very different models (Claude, and a Chinese-trained DeepSeek) agreeing at 0.91 is the strongest evidence so far that the taste score measures the poems, not one model's preferences.
+- **A little softer on nonsense:** half as many sense-gate hits as Claude (16 vs 36), so model poems score ~0.4 higher.
+- **Fame bias, stronger:** real poems it says it recognises score 8.72, the others 6.72 (Claude 9.09 vs 7.37). It "recognised" 47 of 50 anthology poems.
+- **Verdict:** Claude stays the main judge (it separates best), DeepSeek is the cross-check: if a result holds with both, it's real.
+

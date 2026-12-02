@@ -69,13 +69,15 @@ Before trusting the judge, I gave it 250 shuffled poems, source hidden:
 - **It has a fame bias:** famous poems it *recognised* scored 9.13, the ones it didn't 7.42. Model poems are never recognised, so they are compared only with each other and with random real poems.
 - **Small open models can't do it yet:**
 
-  | | Qwen2.5-7B | Qwen2.5-14B | main judge (Claude) |
-  |---|---|---|---|
-  | rank agreement with the main judge | 0.60 | 0.74 | 1 |
-  | a random real poem beats a model poem | 67% | 72% | 96% |
-  | sense of model poems | 8.0 (calls word salad fluent) | 4.4 | 4.1 |
+  | | Qwen2.5-7B | Qwen2.5-14B | DeepSeek | main judge (Claude) |
+  |---|---|---|---|---|
+  | rank agreement with the main judge | 0.60 | 0.74 | **0.91** | 1 |
+  | a random real poem beats a model poem | 67% | 72% | 87% | 96% |
+  | sense of model poems | 8.0 (calls word salad fluent) | 4.4 | 4.4 | 4.1 |
 
-  The 14B model stops praising nonsense, but it scores *everything* low (random real poems 4.25 instead of 6.83), so real and model poems blur together. It even ranks two close models the other way round. A bigger judge is not just stricter, it has to separate better; a 32B check is queued.
+  The 14B model stops praising nonsense, but it scores *everything* low (random real poems 4.25 instead of 6.83), so real and model poems blur together. A bigger judge is not just stricter, it has to separate better.
+- **A second strong judge agrees:** DeepSeek gives every group almost the same score as Claude (within 0.4) and agrees on the ranking at 0.91. Two very different models (one trained mostly on English, one on far more Chinese) reaching the same verdict is the best evidence that the taste score measures the poems, not one model's preferences.
+- **Check that the judge scored the right poem:** in one batch of 50, DeepSeek slipped one line and from then on described the *next* poem; I caught it because each reason quotes phrases that must come from its own poem. Any judge that answers a long list in one reply needs this check.
 - **50 poems per model is not enough:** the order of the top three models flipped between two rounds of 50. With 150 per model (3 rounds pooled, fresh judges, the same anchor model in every round) the standard error is about ±0.09.
 
 ## 6 · Does it copy real poems? No.
@@ -96,7 +98,7 @@ Compared with two references: the same compute (v2, 60k steps) and about the sam
 
 ## Limitations
 - **One seed per run.** The spread between seeds is not measured, so I treat loss gaps under ~0.02 and taste gaps under ~0.2 as unproven.
-- **One main judge.** Taste comes from one LLM with my rubric. Open models checked so far (Qwen 7B, 14B) agree on big differences but not on small ones; 32B is queued.
+- **One main judge, one cross-check.** Taste comes from Claude with my rubric, cross-checked by DeepSeek (agreement 0.91). Both are LLMs and share some biases (both favour poems they recognise).
 - **Taste is far below real poems** (≈ 4.8 vs 6.9). Everything here is about small steps at the low end.
 - **Sampling at temperature 1.0 only.** Lower temperatures would give safer, more repetitive poems; not compared.
 
