@@ -146,6 +146,13 @@ Not in v1 (keep in mind): 孤平, 三平尾, 拗救 (allowed exceptions), 邻韵
 
 **Her prediction before the result (12-01, written down before seeing it):** more data, even if not directly related, is still better, but not sure. Her worry: 60k steps may not be enough for 4.4× the text. Round 4 prep done: `judge/round4/pool_v2-40k.jsonl` (150 of v2-40k's 500 T5 poems, seed 4; v2-40k ≈ 15 poem passes, close to v3-60k's ≈ 12.5, so it is the second reference) and `judge/acrostic/poems_v2-40k.jsonl` (same 50 heads, same seeds; seeds checked: re-running v2-60k reproduces its saved poems exactly).
 
+**Evaluation plan after v3-60k finishes (her call, 12-01 night): loss is not the single standard → one comparison table with code checks + LLM judge.**
+- Models: v3-60k vs v2-60k (same compute) vs v2-40k (≈ same poem passes); long20k = anchor; real poems in the free-poem rounds.
+- Code checks: fair eval (v1/new/combined), form on 500 poems (rhyme, tones, repeat ≥3), copied lines.
+- LLM judge, free poems: 150 per model (v2-40k pool ready in `judge/round4/`), fresh blind sub-agents.
+- LLM judge, 藏头诗: **3 blind rounds**, same 50 heads (`judge/acrostic/heads.json`), new seeds per round: A = 2000+i (existing poems), B = 3000+i, C = 4000+i; 4 models × 50 per round, fresh helpers each round; pooled 150 per model, paired by head + seed. Rounds D/E only if two models end within ~1 error bar.
+- Then ONE table (loss · form · taste free · taste 藏头诗 · nonsense · copies). Only after that, decide with her: deeper / wider model, more steps (later talk, based on the result).
+
 **Pipeline order (her call, 12-01): download → clean → dedup → THEN decide how to combine with the poems.**
 1. Download every prose source: NiuTrans 古文原文, 古文观止, 诗经, 楚辞, 周易, a plain 文选 (Daizhige's has 李善 commentary mixed in → Wikisource 《昭明文選》), later more public-domain texts from zh.wikisource (CC BY-SA; database dump) as broad reading.
 2. Clean: OpenCC → simplified; normalise punctuation (，。！？：；); strip notes/commentary; drop novels/drama; drop the 3 barely-punctuated books (三朝北盟会编, 夷坚志, 册府元龟): adding punctuation needs a trained model.
