@@ -3,7 +3,9 @@
 Heads: 15 idioms, 15 wishes, 10 modern words, 10 nature/feelings. A head is only used if no real poem
 (data v2: train + val + test) starts four consecutive lines with its characters, so no model can recall one.
 Usage (from the repo root):  .venv/bin/python -m judge.acrostic   -> judge/acrostic/{heads.json, poems.jsonl}
+Later models, same heads + seeds:  .venv/bin/python -m judge.acrostic --models v2-40k   -> judge/acrostic/poems_v2-40k.jsonl
 """
+import argparse
 import json
 from pathlib import Path
 
@@ -35,7 +37,27 @@ def head_in_poems(head, poems):
     return False
 
 
+def write_poems(models, heads, path, load=lambda run: Sampler.from_checkpoint(f"checkpoints/{run}/ckpt.pt")):
+    """One 七言绝句 per (model, head). Head i always gets seed 2000 + i, so a model added later is still paired."""
+    with open(path, "w", encoding="utf-8") as f:
+        for run in models:
+            sampler = load(run)
+            for i, h in enumerate(heads):
+                torch.manual_seed(2000 + i)                 # the same seed for every model on the same head
+                poem = sampler.acrostic(h["head"], line_len=7)
+                f.write(json.dumps({"model": run, **h, "poem": poem}, ensure_ascii=False) + "\n")
+            print("done", run)
+
+
 def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--models", nargs="+", help="only these runs, written to poems_<run>.jsonl (heads.json reused); "
+                                                 "default: build heads.json and poems.jsonl for the 4 original models")
+    args = ap.parse_args()
+    if args.models:                                 # later models: same 50 heads, same seeds, own file
+        heads = json.loads((OUT / "heads.json").read_text(encoding="utf-8"))
+        write_poems(args.models, heads, OUT / f"poems_{'+'.join(args.models)}.jsonl")
+        return
     poems = [p for part in load_split("data/split_v2") for p in part]
     heads = []
     for style, hs in HEADS.items():
@@ -47,14 +69,7 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "heads.json").write_text(json.dumps(heads, ensure_ascii=False, indent=1), encoding="utf-8")
     print(len(heads), "heads:", {s: sum(h["style"] == s for h in heads) for s in HEADS})
-    with open(OUT / "poems.jsonl", "w", encoding="utf-8") as f:
-        for run in MODELS:
-            sampler = Sampler.from_checkpoint(f"checkpoints/{run}/ckpt.pt")
-            for i, h in enumerate(heads):
-                torch.manual_seed(2000 + i)                 # the same seed for every model on the same head
-                poem = sampler.acrostic(h["head"], line_len=7)
-                f.write(json.dumps({"model": run, **h, "poem": poem}, ensure_ascii=False) + "\n")
-            print("done", run)
+    write_poems(MODELS, heads, OUT / "poems.jsonl")
 
 
 if __name__ == "__main__":
