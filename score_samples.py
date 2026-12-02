@@ -47,12 +47,17 @@ def summarize(texts):
     }
 
 
-def write_batches(sampler, seeds=SEEDS, n=100, temperature=1.0, max_new_tokens=100):
-    """-> one list of n poems per seed; the seed is reset before each batch, so batches are repeatable."""
+def write_batches(sampler, seeds=SEEDS, n=100, temperature=1.0, max_new_tokens=100, batched=False):
+    """-> one list of n poems per seed; the seed is reset before each batch, so batches are repeatable.
+    batched=True writes each batch's n poems side by side (~20-50x faster); same distribution, but other draws,
+    so its poems differ from the one-at-a-time poems of the same seed."""
     batches = []
     for seed in seeds:
         torch.manual_seed(seed)
-        batches.append([sampler.poem(temperature, max_new_tokens) for _ in range(n)])
+        if batched:
+            batches.append(sampler.poems_batch(n, temperature, max_new_tokens))
+        else:
+            batches.append([sampler.poem(temperature, max_new_tokens) for _ in range(n)])
     return batches
 
 
@@ -79,6 +84,8 @@ def main():
     ap.add_argument("--train", action="store_true", help="score every train poem (the yardstick)")
     ap.add_argument("-n", type=int, default=100, help="poems per batch")
     ap.add_argument("--temperature", type=float, default=1.0)
+    ap.add_argument("--batched", action="store_true",
+                    help="write each batch side by side (fast) -> checkpoints/<run>/t5_samples_batched.jsonl")
     args = ap.parse_args()
     print(HEADER)
     if args.train:
@@ -88,8 +95,8 @@ def main():
         print(row("train (all)", [summarize([poem_to_text(p).strip() for p in train])]))
     for path in args.checkpoints:
         sampler = Sampler.from_checkpoint(path)
-        batches = write_batches(sampler, n=args.n, temperature=args.temperature)
-        out = Path(path).parent / "t5_samples.jsonl"
+        batches = write_batches(sampler, n=args.n, temperature=args.temperature, batched=args.batched)
+        out = Path(path).parent / ("t5_samples_batched.jsonl" if args.batched else "t5_samples.jsonl")
         with out.open("w", encoding="utf-8") as f:
             for seed, batch in zip(SEEDS, batches):
                 for poem in batch:

@@ -45,3 +45,10 @@ def test_same_seeds_give_the_same_batches_and_different_seeds_differ():
     b = write_batches(sampler, seeds=[1, 2], n=3, max_new_tokens=20)
     assert a == b and len(a) == 2 and all(len(batch) == 3 for batch in a)
     assert a[0] != a[1]
+
+
+def test_batched_batches_are_repeatable_and_complete():
+    sampler = make_sampler()
+    a = write_batches(sampler, seeds=[1, 2], n=4, max_new_tokens=20, batched=True)
+    b = write_batches(sampler, seeds=[1, 2], n=4, max_new_tokens=20, batched=True)
+    assert a == b and [len(x) for x in a] == [4, 4] and a[0] != a[1]
