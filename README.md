@@ -139,16 +139,3 @@ Every model gets three kinds of check; the scoreboard at the bottom of EXPERIMEN
 | taste | LLM judge, blind: poems from several models + real poems shuffled, scored on sense / coherence / imagery / feeling ([judge/PROMPT.md](judge/PROMPT.md), [judge/RUBRIC.md](judge/RUBRIC.md)); fresh judge helpers each round; 150 poems per model, pooled over rounds; long20k is the anchor in every round | `judge/round*/`, `python -m judge.analyze` |
 | 藏头诗 | the same 50 unseen heads ([judge/acrostic/heads.json](judge/acrostic/heads.json)) for every model; head *i* always gets seed 2000 + *i*, so each head is a paired contest; blind-judged like taste | `.venv/bin/python -m judge.acrostic --models <run>` |
 | copying | lines that appear word for word in any of the 500,590 real poems | in the judge rounds |
-
-### Training on the school GPU (Northeastern Explorer)
-```bash
-ssh explorer                                   # ~/.ssh/config: login.explorer.northeastern.edu
-git clone https://github.com/sissi0509/classical-chinese-poetry-gpt.git gushici-gpt && cd gushici-gpt   # the scripts expect ~/gushici-gpt
-bash scripts/setup_explorer.sh                 # once: Python venv with the CUDA build of torch
-# copy the prepared data from the laptop:  scp -r data/vocab.json data/split explorer:gushici-gpt/data/
-#   data v2: data/vocab_v2.json data/split_v2   data v3: + data/vocab_v3.json data/prose/prose.jsonl (check md5 against data/MANIFEST.md)
-sbatch scripts/train_explorer.sbatch           # any one GPU, ≤ 2 h (stops if no GPU)
-squeue -u $USER                                # PD = waiting in the queue, R = running
-tail -f logs/<jobid>.out
-```
-Copy results back: `scp -r explorer:gushici-gpt/checkpoints/baseline-gpu checkpoints/`

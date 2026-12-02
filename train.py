@@ -1,7 +1,7 @@
 """T3: train the poem GPT.
 
 Runs on an NVIDIA GPU (cuda) if there is one, else the Mac GPU (mps), else CPU.
-On the school cluster, submit scripts/train_explorer.sbatch instead (see README).
+On the school cluster, submit scripts/train_explorer.sbatch instead.
 
 Needs data/vocab.json + data/split/ (v1: prepare_data.py) or data/vocab_v2.json + data/split_v2/ (--data v2: python -m preprocess.v2)
 
