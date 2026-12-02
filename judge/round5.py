@@ -1,4 +1,6 @@
-"""Judge round 5, free poems (after the v3 shape runs): 150 poems per group, blind, fresh judge helpers.
+"""Judge rounds 5 and 6, free poems. Round 6 (12-02, v4): M1/M2 (block windows) and the 4 fine-tunes.
+
+Judge round 5, free poems (after the v3 shape runs): 150 poems per group, blind, fresh judge helpers.
 
 Groups: the 4 new v3 runs + v3-60k + v2-60k + v2-40k + long20k (anchor) + random real poems.
 Every model group comes from its BATCHED 500-poem set (checkpoints/<run>/t5_samples_batched.jsonl), so all
@@ -7,6 +9,7 @@ models are sampled the same way. Real poems: ordinary train poems (not curated),
 Usage (from the repo root):
     .venv/bin/python -m judge.round5         -> judge/round5/{testset.jsonl, blind.txt, blind_batch01..NN.txt}
     .venv/bin/python -m judge.round5 taste   -> taste table per group (after the judges wrote scores/)
+    add 6 for round 6: `python -m judge.round5 6`, `python -m judge.round5 taste 6` -> judge/round6/
 """
 import json
 import statistics
@@ -20,6 +23,17 @@ from judge.make_testset import blind_text, build_testset
 OUT = Path("judge/round5")
 MODELS = ("v3-deep12", "v3-wide512", "v3-150k", "v3-win256", "v3-60k", "v2-60k", "v2-40k", "long20k")
 N = 150
+SEED, PREFIX = 5, "F"
+JUDGE_ROUNDS = {        # round -> (folder, model groups, sampling seed, id prefix); real poems are always added
+    "5": (OUT, MODELS, 5, "F"),
+    "6": (Path("judge/round6"), ("v2-60k", "v3-win256", "v4-mix-tags", "v4-mix-shared",
+                                 "ft-v2-60k", "ft-v3-win256", "ft-m1", "ft-m2"), 6, "G"),
+}
+
+
+def use_round(name):
+    global OUT, MODELS, SEED, PREFIX
+    OUT, MODELS, SEED, PREFIX = JUDGE_ROUNDS[name]
 
 
 def split_batches(items, size=50):
@@ -47,7 +61,9 @@ def read(path):
 
 
 def main():
-    if sys.argv[1:] == ["taste"]:
+    args = sys.argv[1:]
+    use_round(next((a for a in args if a in JUDGE_ROUNDS), "5"))
+    if "taste" in args:
         key = read(OUT / "testset.jsonl")
         scores = [s for f in sorted((OUT / "scores").glob("*.jsonl")) for s in read(f)]
         assert len(scores) == len(key), f"{len(scores)} scores for {len(key)} poems"
@@ -64,8 +80,8 @@ def main():
     for run in MODELS:
         lines = Path(f"checkpoints/{run}/t5_samples_batched.jsonl").read_text(encoding="utf-8").splitlines()
         groups[run] = [json.loads(l)["poem"] for l in lines if l.strip()]
-    items = build_testset(groups, n=N, seed=5)
-    items = [{**it, "id": "F" + it["id"][1:].zfill(4)} for it in items]       # F0001 … (J ids are taken)
+    items = build_testset(groups, n=N, seed=SEED)
+    items = [{**it, "id": PREFIX + it["id"][1:].zfill(4)} for it in items]    # F0001 … / G0001 … (J ids are taken)
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "testset.jsonl").write_text("".join(json.dumps(it, ensure_ascii=False) + "\n" for it in items),
                                        encoding="utf-8")

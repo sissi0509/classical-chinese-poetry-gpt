@@ -81,3 +81,20 @@ def test_use_round_switches_models_and_output_folder(monkeypatch):
     assert {"v3-deep12", "v3-wide512", "v3-150k", "v3-win256"} <= set(ar.MODELS)
     ar.use_round("4")
     assert ar.OUT.name == "acrostic_r4" and ar.MODELS == ("v3-60k", "v2-60k", "v2-40k", "long20k")
+
+
+def test_round_6_has_the_8_models_with_v2_60k_as_the_paired_reference():
+    from judge import acrostic_rounds as ar
+    ar.use_round("6")
+    assert ar.OUT.name == "acrostic_r6" and ar.MODELS[0] == "v2-60k" and len(ar.MODELS) == 8
+    ar.use_round("4")
+
+
+def test_blind_batches_are_the_blind_text_in_files_of_50(tmp_path):
+    from judge.acrostic_rounds import write_blind_batches
+    blind = "".join(f"A{i:03d} [head 春夏秋冬] 诗\n" for i in range(1, 121))
+    write_blind_batches(blind, tmp_path)
+    files = sorted(tmp_path.glob("blind_batch*.txt"))
+    assert [f.name for f in files] == ["blind_batch1.txt", "blind_batch2.txt", "blind_batch3.txt"]
+    assert "".join(f.read_text(encoding="utf-8") for f in files) == blind
+    assert len(files[0].read_text(encoding="utf-8").splitlines()) == 50

@@ -8,6 +8,7 @@ Usage (from the repo root, after the poems exist in judge/acrostic/):
     .venv/bin/python -m judge.acrostic_rounds code     -> code checks (shape, rhyme, tones, repeats) per model
     .venv/bin/python -m judge.acrostic_rounds taste    -> LLM-judge taste per model: per round, pooled, paired, wins
     add 5 after the command (e.g. `build 5`) for judge round 5: the v3 shape runs + v3-60k and v2-60k as anchors
+    add 6 for round 6 (v4): M1/M2 + the 4 fine-tunes, v2-60k first (the paired reference)
 """
 import json
 import random
@@ -26,6 +27,8 @@ ROUNDS = {"A": 2000, "B": 3000, "C": 4000}
 JUDGE_ROUNDS = {          # judge round -> (output folder, models; the first model is the paired reference)
     "4": (OUT, MODELS),
     "5": (Path("judge/acrostic_r5"), ("v3-60k", "v2-60k", "v3-deep12", "v3-wide512", "v3-150k", "v3-win256")),
+    "6": (Path("judge/acrostic_r6"), ("v2-60k", "v3-win256", "v4-mix-tags", "v4-mix-shared",
+                                      "ft-v2-60k", "ft-v3-win256", "ft-m1", "ft-m2")),
 }
 
 
@@ -47,6 +50,13 @@ def round_poems(base):
             if r["model"] in MODELS and r.get("seed", 2000) == base:
                 rows.append({**r, "seed": base})
     return rows
+
+
+def write_blind_batches(blind, folder, size=50):
+    """The blind text in files of `size` lines (blind_batch1.txt, …): one fresh judge per file."""
+    lines = blind.splitlines(keepends=True)
+    for k in range(0, len(lines), size):
+        (Path(folder) / f"blind_batch{k // size + 1}.txt").write_text("".join(lines[k:k + size]), encoding="utf-8")
 
 
 def build_round(rows, prefix, seed=0):
@@ -99,7 +109,7 @@ def main():
     use_round(sys.argv[2] if len(sys.argv) > 2 else "4")
     if cmd == "taste":
         rows = load_judged()
-        print("| model | A | B | C | sense | **taste (150)** | nonsense | wins (of 150 heads) | v3-60k minus this (paired) |")
+        print("| model | A | B | C | sense | **taste (150)** | nonsense | wins (of 150 heads) | " + MODELS[0] + " minus this (paired) |")
         print("|---|---|---|---|---|---|---|---|---|")
         for t in taste_table(rows):
             print(f"| {t['model']} | " + " | ".join(f"{t['rounds'][n]:.2f}" for n in ROUNDS)
@@ -120,6 +130,7 @@ def main():
             (OUT / name / "testset.jsonl").write_text(
                 "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in testset), encoding="utf-8")
             (OUT / name / "blind.txt").write_text(blind, encoding="utf-8")
+            write_blind_batches(blind, OUT / name)
             print(f"round {name}: {len(testset)} poems -> {OUT / name}")
         elif cmd == "code":
             print(f"round {name} (seed {base} + i)")

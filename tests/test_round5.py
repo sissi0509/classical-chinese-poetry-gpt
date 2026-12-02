@@ -17,3 +17,13 @@ def test_taste_rows_give_mean_se_and_nonsense_per_group():
     assert t["a"]["overall"] == 5 and t["a"]["se"] == 1.0          # stdev(6, 4) = 1.414.. / sqrt 2
     assert t["b"]["nonsense"] == 1 and t["a"]["nonsense"] == 0
     assert t["a"]["sense"] == 5
+
+
+def test_use_round_6_switches_folder_models_seed_and_id_prefix():
+    import judge.round5 as r
+    r.use_round("6")
+    assert r.OUT.name == "round6" and r.SEED == 6 and r.PREFIX == "G"
+    assert set(r.MODELS) == {"v2-60k", "v3-win256", "v4-mix-tags", "v4-mix-shared",
+                             "ft-v2-60k", "ft-v3-win256", "ft-m1", "ft-m2"}
+    r.use_round("5")
+    assert r.OUT.name == "round5" and r.SEED == 5 and r.PREFIX == "F"
