@@ -44,7 +44,7 @@ Each poem: `{"author", "title", "paragraphs": [lines], "id"}`, in **traditional*
   ```
 - Then `python -m preprocess.v2`; check the result against `data/MANIFEST.md` (rows + md5 of every file).
 
-## Data v3 candidate: classical prose (downloaded 2026-12-01, not used yet)
+## Data v3 "Beyond Poems": classical prose (downloaded 2026-12-01; built by `python -m preprocess.prose`, used by `train.py --data v3`)
 - [NiuTrans/Classical-Modern](https://github.com/NiuTrans/Classical-Modern), MIT license, commit `4e746ea9`; only the `古文原文` folder (327 books, 22,612 chapter files, 72.2M characters, simplified). Re-download:
   ```bash
   git clone --depth 1 --filter=blob:none --sparse https://github.com/NiuTrans/Classical-Modern.git data/raw/niutrans

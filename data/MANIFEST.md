@@ -1,6 +1,6 @@
 # Data manifest
 
-Rebuild: `prepare_data.py` (v1), then `python -m preprocess.v2` (v2). Matching md5 = the same data.
+Rebuild: `prepare_data.py` (v1), then `python -m preprocess.v2` (v2), then `python -m preprocess.prose` (v3 prose), then `python -m preprocess.v3` (vocab v3). Matching md5 = the same data.
 
 | file | rows | md5 |
 |---|---|---|
@@ -14,6 +14,8 @@ Rebuild: `prepare_data.py` (v1), then `python -m preprocess.v2` (v2). Matching m
 | `data/split_v2/new_val.jsonl` | 27,443 | `57b4daf27a4478b2423b7017caa9417b` |
 | `data/split_v2/new_test.jsonl` | 27,443 | `954e679c83efae04de6d3355961c79c8` |
 | `data/vocab_v2.json` | 1 | `5d15139dbc17ace7d2e1d13cede9f668` |
+| `data/prose/prose.jsonl` | 19,464 | `a615dc980caee49de8a04d950429f74e` |
+| `data/vocab_v3.json` | 1 | `f1b40b617e310cabf80484bdd0485eeb` |
 
 ## v2 build
 - new CSV rows: 431,042 → 近体 after clean: 282,950 (dropped: {'line_count': 132302, 'line_length': 11046, 'missing_char': 3988, 'other_symbol': 756})

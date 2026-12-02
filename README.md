@@ -12,10 +12,12 @@ It grows out of [build-gpt](https://github.com/sissi0509/build-gpt), my code-alo
 ## Roadmap
 | Version | What it does | Status |
 |---|---|---|
-| v1 | Writes 绝句 / 律诗 (no prompt) + a form checker that scores line length, line count, rhyme | data + tokenizer ready (T1–T2) |
-| v2 | Writes on a classical subject (`<题>秋月<诗>…`) and 藏头诗 (forced first characters) | — |
+| v1 | Writes 绝句 / 律诗 (no prompt) + a form checker that scores line length, line count, rhyme | done: models, form checker (rhyme + 平仄), LLM judge ([EXPERIMENTS.md](checkpoints/EXPERIMENTS.md)) |
+| v2 | Writes on a classical subject (`<题>秋月<诗>…`) and 藏头诗 (forced first characters) | 藏头诗 done (constrained decoding, blind-judged); titles not yet |
 | v3 | Poet style (`<李白>`), and a modern subject turned into classical keywords by a big LLM | — |
 | later | KV cache (measure the speedup) · LoRA fine-tune of a small pretrained model (Qwen) to compare · DPO / RL with a code-checked reward (rhyme, 平仄) | — |
+
+Data versions run alongside the model versions: **data v1** (唐/宋 poems) → **data v2** (+ 金/元/明/清 poems) → **data v3 "Beyond Poems"** (data v2 poems + 55.5M characters of classical prose; first run training now).
 
 Details and per-task review checklists: [PLAN.md](PLAN.md).
 
@@ -28,18 +30,20 @@ All texts are classical and in the public domain; the digital collections are cr
 | v1 | [chinese-poetry/chinese-poetry](https://github.com/chinese-poetry/chinese-poetry): 全唐诗 folder (Tang + Song 诗), 唐诗三百首, 千家诗 | MIT | 唐诗 + 宋诗 | 226,160 (432 curated) |
 | v2 | [Werneror/Poetry](https://github.com/Werneror/Poetry) | MIT | 金 / 元 / 明 / 清 诗 | +274,430 (after dedup vs v1) |
 
-**Classical prose: "功夫在诗外"** (planned for data v3, not in training yet: broad reading before poetry, the way scholars learned)
+**Classical prose: "功夫在诗外"** (data v3 "Beyond Poems": broad reading before poetry, the way scholars learned). After cleaning and dedup: **55.5M characters** (NiuTrans 55.0M, 文选 0.39M, 古文观止 0.11M, 诗经, 楚辞, 周易); counts and every removal in [data/PROSE_REPORT.md](data/PROSE_REPORT.md). Prose is only training data: poem val/test stay exactly data v2, so every model is compared on the same poems.
 | Group | Books | Source | License |
 |---|---|---|---|
 | 蒙学 (children's primers) | 三字经, 千字文, 百家姓, 幼学琼林, 声律启蒙, 笠翁对韵 | NiuTrans, chinese-poetry | MIT |
 | 经 (classics) | 诗经, 周易, 尚书, 礼记, 左传, 公羊传, 谷梁传, 论语, 孟子, 中庸, 大学 | chinese-poetry, NiuTrans, Daizhige | MIT / see note |
 | 史 (history) | 史记, 汉书, 后汉书, 三国志, 资治通鉴, 晋书, 旧唐书, 宋史, 明史 … | NiuTrans | MIT |
 | 子 (philosophers) | 老子, 庄子, 荀子, 韩非子, 墨子, 世说新语 … | NiuTrans | MIT |
-| 集 (literature) | 楚辞, 文选, 古文观止 | chinese-poetry, Daizhige | MIT / see note |
+| 集 (literature) | 楚辞, 文选, 古文观止 | chinese-poetry, Wikisource | MIT / CC BY-SA (page text) |
 
 - [NiuTrans/Classical-Modern](https://github.com/NiuTrans/Classical-Modern) (MIT): 327 classical books, 72.2M characters; novels and drama (红楼梦, 三国演义 …, 16%) are left out.
 - [chinese-poetry](https://github.com/chinese-poetry/chinese-poetry) (MIT): 诗经, 楚辞, 古文观止 (and the 蒙学 primers).
-- [殆知阁 daizhigev20](https://github.com/garychowcmu/daizhigev20): 周易 and 文选. The texts are ancient (public domain); the repo states no license for its digital files, so they are only used for training here, never redistributed.
+- [Wikisource 《昭明文選》](https://zh.wikisource.org/wiki/昭明文選): 文选 (李善's commentary removed exactly; the text is public domain, the page text CC BY-SA 4.0).
+- [殆知阁 daizhigev20](https://github.com/garychowcmu/daizhigev20): 周易. The text is ancient (public domain); the repo states no license for its digital files, so it is only used for training here, never redistributed.
+- Dropped: 3 barely punctuated books (三朝北盟会编, 夷坚志, 册府元龟) and 39 novels/dramas; 17,294 duplicate paragraphs; 1,197 paragraphs that quote a val/test poem.
 
 ## Data pipeline (T1)
 ```bash
@@ -100,7 +104,27 @@ Write poems with a trained model (`sample.py`, class `Sampler`):
 
 Three data modes (`--data-mode`): **packed** (default = v1, git tag `v1-packed`: random 128-char windows over all poems joined), **padded** (one poem per row: `<BOS>` + poem + `<PAD>`s, 65 positions; use `--batch-size 124` for the same compute per step), **docmask** (packed windows, but attention and positions reset at every poem).
 
+Data versions (`--data`): **v1** (default), **v2** (+ 金/元/明/清 poems), **v3** = Beyond Poems:
+- two new tokens `<POEM>` and `<PROSE>` mark the start of every poem / prose piece; generation starts from `<POEM>` and never writes either tag;
+- **aligned packing**: every 128-character window starts at a tag (no padding, full windows, it simply runs on into the next text);
+- long paragraphs are cut at sentence ends into ≤120-character pieces that stay next to each other; `\n` only at a poem's or paragraph's real end;
+- `--poem-frac 0.5` (default): half of every batch is poem windows, half prose; val = poems only;
+- vocab v3 = v2 + 、：；？！ + `□` for very rare characters (0.10% of prose) = 11,266 characters, so the model is the same size as v2.
+```bash
+.venv/bin/python train.py --name v3-60k --data v3 --max-iters 60000 --save-at 40000
+```
+
 Results of every training run: **[checkpoints/EXPERIMENTS.md](checkpoints/EXPERIMENTS.md)**.
+
+### Evaluation (loss is not the only standard)
+Every model gets three kinds of check; the scoreboard at the bottom of EXPERIMENTS.md puts them in one table.
+| check | what it measures | command |
+|---|---|---|
+| fair eval | exact loss on every val poem, each scored from its own start (packed val windows start mid-poem) | `.venv/bin/python evaluate.py checkpoints/<run>/ckpt.pt …` |
+| form | rhyme (平水韵), 平仄, repeats, on 500 poems per model (5 seeds × 100, the same seeds for every model), vs. real poems | `.venv/bin/python score_samples.py checkpoints/<run>/ckpt.pt …` |
+| taste | LLM judge, blind: poems from several models + real poems shuffled, scored on sense / coherence / imagery / feeling ([judge/PROMPT.md](judge/PROMPT.md), [judge/RUBRIC.md](judge/RUBRIC.md)); fresh judge helpers each round; 150 poems per model, pooled over rounds; long20k is the anchor in every round | `judge/round*/`, `python -m judge.analyze` |
+| 藏头诗 | the same 50 unseen heads ([judge/acrostic/heads.json](judge/acrostic/heads.json)) for every model; head *i* always gets seed 2000 + *i*, so each head is a paired contest; blind-judged like taste | `.venv/bin/python -m judge.acrostic --models <run>` |
+| copying | lines that appear word for word in any of the 500,590 real poems | in the judge rounds |
 
 ### Training on the school GPU (Northeastern Explorer)
 ```bash
@@ -108,6 +132,7 @@ ssh explorer                                   # ~/.ssh/config: login.explorer.n
 git clone https://github.com/sissi0509/gushici-gpt.git && cd gushici-gpt
 bash scripts/setup_explorer.sh                 # once: Python venv with the CUDA build of torch
 # copy the prepared data from the laptop:  scp -r data/vocab.json data/split explorer:gushici-gpt/data/
+#   data v2: data/vocab_v2.json data/split_v2   data v3: + data/vocab_v3.json data/prose/prose.jsonl (check md5 against data/MANIFEST.md)
 sbatch scripts/train_explorer.sbatch           # any one GPU, ≤ 2 h (stops if no GPU)
 squeue -u $USER                                # PD = waiting in the queue, R = running
 tail -f logs/<jobid>.out
