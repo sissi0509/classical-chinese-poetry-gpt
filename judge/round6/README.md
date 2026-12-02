@@ -18,6 +18,8 @@ Models (all 6 layers × 384):
 **藏头诗 (acrostic poems):** the same 50 heads × 3 seeds (A 2000, B 3000, C 4000) × 8 models = 1,200 poems, 24 fresh judges.
 **Checks:** a shift check (each reason shares more words with its own poem than with its neighbours): 0 shifted answers in 2,550 scores (5 free-poem flags inspected by hand, all correct). Judges recognised 6 poems, all real ones; no model poem was recognised. 7 of the 1,200 acrostics are identical between a fine-tuned model and its start model (same head and seed, so the same random draws).
 
+Second look at the same 藏头诗, each head's 8 poems judged together and ranked: [round 6b](../acrostic_r6g/README.md).
+
 Build / score: `python -m judge.round5 6` · `python -m judge.round5 taste 6` · `python -m judge.acrostic_rounds build 6` / `taste 6`.
 
 ## One table: loss, form, taste

@@ -135,6 +135,8 @@ Then four follow-ups, each changing one thing: 2.5× the steps (150k), 12 layers
 
 (Round 6 used new judges and new samples; v2-60k's free taste moved from 4.85 in round 5 to 4.70, so compare within a round.)
 
+**Judged side by side, the gap is clearer.** In [round 6b](judge/acrostic_r6g/README.md) the same 1,200 藏头诗 were judged again, each head's 8 poems shown together and ranked. Poems-only models rank 3.3–3.6 (of 8), every prose model 4.6–5.1; ft-v2-60k beats ft-m2 for 73% of heads. The two methods agree on the model order (rank correlation 0.74).
+
 **Doesn't prove:** that prose never helps. The ratio (50/50), the tags and the model size were each tried once, with one seed per run.
 
 ## Limitations
