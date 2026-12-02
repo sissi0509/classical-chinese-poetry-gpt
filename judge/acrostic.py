@@ -1,4 +1,4 @@
-"""藏头诗 test (her design, 12-01): every model writes a 七言绝句 for the same 50 heads, then blind judging.
+"""藏头诗 test (12-01): every model writes a 七言绝句 for the same 50 heads, then blind judging.
 
 Heads: 15 idioms, 15 wishes, 10 modern words, 10 nature/feelings. A head is only used if no real poem
 (data v2: train + val + test) starts four consecutive lines with its characters, so no model can recall one.
@@ -37,15 +37,17 @@ def head_in_poems(head, poems):
     return False
 
 
-def write_poems(models, heads, path, load=lambda run: Sampler.from_checkpoint(f"checkpoints/{run}/ckpt.pt")):
-    """One 七言绝句 per (model, head). Head i always gets seed 2000 + i, so a model added later is still paired."""
+def write_poems(models, heads, path, load=lambda run: Sampler.from_checkpoint(f"checkpoints/{run}/ckpt.pt"),
+                seed_base=2000):
+    """One 七言绝句 per (model, head). Head i always gets seed seed_base + i, so a model added later is still paired.
+    Judge rounds use new seed bases for new poems: A = 2000 (the first test), B = 3000, C = 4000."""
     with open(path, "w", encoding="utf-8") as f:
         for run in models:
             sampler = load(run)
             for i, h in enumerate(heads):
-                torch.manual_seed(2000 + i)                 # the same seed for every model on the same head
+                torch.manual_seed(seed_base + i)            # the same seed for every model on the same head
                 poem = sampler.acrostic(h["head"], line_len=7)
-                f.write(json.dumps({"model": run, **h, "poem": poem}, ensure_ascii=False) + "\n")
+                f.write(json.dumps({"model": run, **h, "seed": seed_base, "poem": poem}, ensure_ascii=False) + "\n")
             print("done", run)
 
 
@@ -53,10 +55,12 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--models", nargs="+", help="only these runs, written to poems_<run>.jsonl (heads.json reused); "
                                                  "default: build heads.json and poems.jsonl for the 4 original models")
+    ap.add_argument("--seed-base", type=int, default=2000, help="head i gets seed base + i (rounds: A 2000, B 3000, C 4000)")
     args = ap.parse_args()
     if args.models:                                 # later models: same 50 heads, same seeds, own file
         heads = json.loads((OUT / "heads.json").read_text(encoding="utf-8"))
-        write_poems(args.models, heads, OUT / f"poems_{'+'.join(args.models)}.jsonl")
+        tag = "" if args.seed_base == 2000 else f"_s{args.seed_base}"
+        write_poems(args.models, heads, OUT / f"poems_{'+'.join(args.models)}{tag}.jsonl", seed_base=args.seed_base)
         return
     poems = [p for part in load_split("data/split_v2") for p in part]
     heads = []

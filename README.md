@@ -15,11 +15,11 @@ It grows out of [build-gpt](https://github.com/sissi0509/build-gpt), my code-alo
 - **Models:** 18–30M parameters (6–12 layers), trained on a laptop (M3) and a school V100.
 - **Judged three ways, because lower loss ≠ better poems:** exact loss on held-out poems · code checks of form (rhyme in the classical rhyme book 平水韵, the 平仄 tone pattern, repeats) · a blind LLM judge for taste (sense, coherence, imagery, feeling), with real poems mixed in as the reference.
 
-**Results so far** (full scoreboard: [checkpoints/EXPERIMENTS.md](checkpoints/EXPERIMENTS.md))
+**Results so far** (analysis: [FINDINGS.md](FINDINGS.md) · every run: [checkpoints/EXPERIMENTS.md](checkpoints/EXPERIMENTS.md))
 - Form is close to real poems (data v2 models: rhyme 75–85% vs 88% for real poems; 平仄 75–81% vs 74–77%); taste is not (≈ 4.8 vs 6.9 out of 10 for random real poems).
 - More data and more depth lower the loss; taste follows only slowly. Under the 藏头诗 constraint the wider model wins.
 - The models write new lines (1–3 copied lines in ~950), they don't recall memorised ones.
-- Running now: does reading classical prose (data v3) make the poems make more sense?
+- Tested: does reading classical prose (data v3) make the poems make more sense? Not with a 50/50 tagged mix: the poems-only model stays best (FINDINGS, question 8). Next: no tags, then fine-tune on poems.
 
 ## Glossary for English readers
 | term | pinyin | meaning |
@@ -53,7 +53,8 @@ A lower loss means the model predicts the next character better; it does not pro
 **Can the LLM judge be trusted?** Checked before using it (250 real and model poems, shuffled, source hidden):
 - It ranks real poems in the expected order: famous anthology poems 8.69 > little-known poems by master poets 7.53 > random real poems 6.83 > model poems 3.8–3.9.
 - **Fame bias, caught:** famous poems the judge *recognised* scored 9.13, the ones it didn't 7.42, about the same as the little-known master poems. Model poems are never recognised, so their scores are text-only.
-- **A small open judge isn't enough:** Qwen2.5-7B agreed with the ranking only 0.60 (Spearman) and couldn't spot nonsense (it gave model poems 7.8 for sense, Claude 4.0). Larger Qwen judges (14B, 32B) are queued.
+- **A small open judge isn't enough:** Qwen2.5-7B agreed with the ranking only 0.60 (Spearman) and couldn't spot nonsense (it gave model poems 7.8 for sense, Claude 4.0). Qwen2.5-14B does better (0.74) but scores everything harshly, so real and model poems blur together.
+- **A second strong judge agrees:** DeepSeek, run by hand on the same 250 poems, agrees with Claude at **0.91** and keeps the same order of every group. Two very different models agreeing is the best evidence that the taste score measures the poems. Claude stays the main judge (it separates real from model poems best: 96% vs 87%), DeepSeek is the cross-check.
 
 ## How it developed
 | stage | what changed | fair loss ↓ | rhyme / tones (平仄) ↑ | taste ↑ (LLM judge, /10) | what I learned |
@@ -62,14 +63,14 @@ A lower loss means the model predicts the next character better; it does not pro
 | v1 layouts | one poem per row with padding, or document masking (attention stops at each poem) | 3.94 / 3.91 | 82% / 71%, 79% / 74% | – | about the same as plain packed windows → kept the simple layout |
 | **v2** | + 274k poems from the later Jin, Yuan, Ming and Qing dynasties: less famous, same forms (500k poems in all), 60k steps | 3.83 | 85% / 81% | 4.62 | **the biggest gain: more poems, even ordinary ones** (v1 had stopped improving at ~16k steps, so the steps alone were not the reason) |
 | v2 bigger | deeper (12 × 384) or wider (6 × 512), about 30M params each | 3.78 / 3.80 | 75% / 75%, 83% / 78% | 4.78 / 4.73 | the loss drops for real (beyond the noise), but taste rises only +0.1–0.2 (≈ 1 standard error) and form doesn't improve; wider wins the acrostic (藏头诗) test |
-| **v3 "Beyond Poems"** | v2 poems + 55.5M characters of classical prose, half of every batch (功夫在诗外, "the skill lies outside poetry") | training now | | | does broad reading make the poems make more sense? |
+| **v3 "Beyond Poems"** | v2 poems + 55.5M characters of classical prose, half of every batch, tagged `<POEM>` / `<PROSE>` (功夫在诗外, "the skill lies outside poetry"); then 150k steps, deeper, wider, a 256 window | 3.92 (60k) · 3.84–3.88 | 77% / 75% (60k) | 3.99–4.50 (v2: 4.85 in the same round) | **prose didn't help:** worse loss, more nonsense, lower taste than poems only, even when bigger or trained 2.5× longer ([FINDINGS](FINDINGS.md#8--does-reading-classical-prose-help-not-the-way-i-tried-it)) |
 | *real poems* | | | 88% / 74% | 6.86 | |
 
 Fair loss = exact loss on the data v1 val poems, each scored from its own start; taste = 150 poems per model, judged blind together with real poems. Every run, with its settings and notes: [EXPERIMENTS.md](checkpoints/EXPERIMENTS.md).
 
-**Ideas for later** (to decide after v3): a bigger model or more steps if v3 calls for it · titles (`<题>秋月<诗>…` = title "Autumn Moon", then the poem) · fine-tuning on the best poems (*Three Hundred Tang Poems*) · DPO / RL with a code-checked reward (rhyme, tones) · poet style · KV cache · comparing with a LoRA fine-tune of a small pretrained model (Qwen).
+**Ideas for later:** prose pretraining without tags, then a poem fine-tune · titles (`<题>秋月<诗>…` = title "Autumn Moon", then the poem) · fine-tuning on the best poems (*Three Hundred Tang Poems*) · DPO / RL with a code-checked reward (rhyme, tones) · poet style · KV cache · comparing with a LoRA fine-tune of a small pretrained model (Qwen).
 
-Plans and design decisions: [PLAN.md](PLAN.md).
+**What I learned, as questions and answers, with a chart and example poems: [FINDINGS.md](FINDINGS.md).**
 
 ## Data sources
 All texts are classical and in the public domain; the digital collections are credited below. Raw files are not in this repo (too large): `data/SOURCE.md` has the exact download commands, and `data/MANIFEST.md` the checksums of every built file.

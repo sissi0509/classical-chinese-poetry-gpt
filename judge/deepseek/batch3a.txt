@@ -1,0 +1,45 @@
+You are judging classical Chinese poems (Tang/Song 诗). Score only taste; form (line length, rhyme, 平仄) is checked elsewhere, so ignore it.
+
+Score each poem 1-10 on four criteria:
+1. sense (通顺): Is every line real, readable classical Chinese: real words, working grammar, no invented phrases?
+   1-3 several lines are word salad · 4-6 one or two lines don't parse or a phrase is made up · 7-8 all lines read, a word or two feel forced · 9-10 every line is natural and exact
+2. coherence (连贯): Do the lines belong to one poem: one scene or topic, couplets that connect, an ending that lands?
+   1-3 lines are unrelated · 4-6 a topic, but lines drift or jump · 7-8 clear progression, small jumps · 9-10 each couplet builds on the last; the ending turns or closes
+3. imagery (意象): Are the images concrete and fresh, and do they fit together?
+   1-3 none, or clashing · 4-6 generic stock images stacked (山 水 月 风) · 7-8 concrete, they fit the scene · 9-10 vivid, surprising, exactly chosen
+4. feeling (情感): Does a clear feeling or point come through (意境)?
+   1-3 none · 4-6 vague or only stated ("愁") · 7-8 felt through the images · 9-10 moving; image and feeling merge
+
+Judge only the text in front of you. Do not reward a poem for being famous or by a famous poet.
+If you recognise the poem (you know its title or author), set "recognised": true, otherwise false.
+
+Answer with one JSON line per poem, reason first, nothing else:
+{"id": "J001", "reason": "one or two sentences", "recognised": false, "sense": 4, "coherence": 3, "imagery": 3, "feeling": 3}
+
+There are 25 poems below (J101–J125). Score every one of them, in order, one JSON line each, and nothing else. Check that each line's id matches the poem you are scoring.
+
+J101 五亩边城会趣装，小峰斜掩草庐长。譍门黄独无人见，似有佳名号鹭行。
+J102 杪秋霜露重，晨起行幽谷。黄叶覆溪桥，荒村唯古木。寒花疎寂历，幽泉微断续。机心久已忘，何事惊麋鹿。
+J103 惭愧江淮南北风，扁舟千里得相从。黄州不到六十里，白浪俄生百万重。自笑一生浑类此，可怜万事不由侬。夜深魂梦先飞去，风雨对床闻晓钟。
+J104 胡人吹玉笛，一半是秦声。十月吴山晓，梅花落敬亭。愁闻出塞曲，泪满逐臣缨。却望长安道，空怀恋主情。
+J105 桂含爽气三秋首，蓂吐中旬二叶新。正是澄江如练处，玄晖应喜见诗人。
+J106 岁寒乱合无梅雨，刻尽炎光作月明。不但五更钟磬在，祇听岩溜打霜声。
+J107 翁在丛台苍莽苍，中原尊酒更徜徉。重来谩说韩彭泽，高卧空惭马顾墙。不是词臣说风格，頼君临在太平章。孤舟正在潇湘外，乘兴乘风过楚艎。
+J108 雪花憔悴吾何敢，仙桂飘飘未脱尘。断续繁弦还自弄，看看横槊赋南珍。
+J109 樯似邓林江拍天，越香巴锦万千千。滕王阁上柘枝鼓，徐孺亭西铁轴船。八部元侯非不贵，万人师长岂无权。要君严重疎欢乐，犹有河湟可下鞭。
+J110 星官游空何时落，著地亦化为宝坊。诗人昼吟山入座，醉客夜愕江撼床。蜜房各自开牖户，蚁穴或梦封侯王。不知青云梯几级，更借瘦藤寻上方。
+J111 万木阴中锁泬寥，晨门跋马听萧萧。故人自欲分茵去，逐客何妨折简招。共对春风班露草，却随明月下溪桥。击鲜故有诸郎在，三尺银刀贯柳条。
+J112 行藏庐阜四围寛，忽遣归装似鹤闲。直上华堂今咫尺，险夷山更自跻攀。
+J113 孤策迟回洛水湄，孤禽嘹唳幸人知。嵩岳望中常待我，河梁欲上未题诗。新秋爱月愁多雨，古观逢仙看尽棋。微眇此来将敢问，凤凰何日定归池。
+J114 天地生奇兽，朝廷宠近臣。覆鞍须用此，投网为何人。梨栗恩虽厚，云山梦想频。烦君远相惠，时为一沾巾。
+J115 谏省新登二直臣，万方惊喜捧丝纶。则知天子明如日，肯放淮南高卧人。
+J116 朝怜一床日，暮爱一炉火。床暖日高眠，炉温夜深坐。雀罗门嬾出，鹤发头慵裹。除却刘与吴，何人来问我。
+J117 肆筵无扣器，钉壁但镵碑。慨叹慕前躅，咨吁亦小知。饪谐棋酒伴，瓶远井泉湄。自许羲皇上，陶然绝旷夷。
+J118 朝回日日典春衣，每日江头尽醉归。酒债寻常行处有，人生七十古来稀。穿花蛱蝶深深见，点水蜻蜓款款飞。传语风光共流转，暂时相赏莫相违。
+J119 大麦成苞小麦深，秧田水满绿浮针。今年一饱全无虑，宽尽归舟去客心。
+J120 寂寂花时闭院门，美人相并立琼轩。含情欲说宫中事，鹦鹉前头不敢言。
+J121 燕台上客意何如，四五年来渐渐疎。直道莫抛男子业，遭时还与故人书。青云满眼应骄我，白发浑头少恨渠。唯念贤哉崔大让，可怜无事不歌鱼。
+J122 鞿马教鞯日，吾方老树阴。穿云千万里，偷病入禅林。尽警弹碁局，难酬饮酒吟。明朝傥来访，三叹路嵚崟。
+J123 北斗挂城边，南山倚殿前。云标金阙迥，树杪玉堂悬。半岭通佳气，中峰绕瑞烟。小臣持献寿，长此戴尧天。
+J124 南枝才放两三花，雪里吹香弄粉些。淡淡著烟浓著月，深深笼水浅笼沙。
+J125 不受尘埃半点侵，竹篱茅舍自甘心。只因误识林和靖，惹得诗人说到今。

@@ -1,0 +1,19 @@
+from judge.round5 import split_batches
+
+
+def test_split_batches_keeps_every_poem_in_order_in_files_of_50():
+    items = [{"id": f"F{i:04d}", "poem": "x"} for i in range(1, 121)]
+    batches = split_batches(items, size=50)
+    assert [len(b) for b in batches] == [50, 50, 20]
+    assert [it["id"] for b in batches for it in b] == [it["id"] for it in items]
+
+
+def test_taste_rows_give_mean_se_and_nonsense_per_group():
+    from judge.round5 import taste_rows
+    key = [{"id": "F1", "source": "a"}, {"id": "F2", "source": "a"}, {"id": "F3", "source": "b"}, {"id": "F4", "source": "b"}]
+    sc = lambda i, v: {"id": i, "sense": v, "coherence": v, "imagery": v, "feeling": v}
+    scores = [sc("F1", 6), sc("F2", 4), sc("F3", 2), sc("F4", 8)]
+    t = {r["source"]: r for r in taste_rows(key, scores)}
+    assert t["a"]["overall"] == 5 and t["a"]["se"] == 1.0          # stdev(6, 4) = 1.414.. / sqrt 2
+    assert t["b"]["nonsense"] == 1 and t["a"]["nonsense"] == 0
+    assert t["a"]["sense"] == 5

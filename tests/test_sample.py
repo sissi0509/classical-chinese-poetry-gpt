@@ -80,3 +80,38 @@ def test_free_poem_never_writes_the_tags():
     s = Sampler(TagLovingModel(tok.vocab_size + 2, [special["bos"], special["pad"]]), tok, device="cpu", special=special)
     ids = s.poem_ids(max_new_tokens=30)
     assert ids and not set(ids) & {special["bos"], special["pad"]}
+
+
+def test_poems_batch_writes_n_poems_without_newlines():
+    s = make_sampler()
+    poems = s.poems_batch(n=7, max_new_tokens=20)
+    assert len(poems) == 7 and all(isinstance(p, str) and "\n" not in p for p in poems)
+
+
+def test_poems_batch_never_writes_the_tags():
+    torch.manual_seed(0)
+    tok = CharTokenizer(list("\n，。春夏秋冬山水月风花云雨"))
+    special = {"bos": tok.vocab_size, "pad": tok.vocab_size + 1, "poem": tok.vocab_size, "prose": tok.vocab_size + 1}
+    s = Sampler(TagLovingModel(tok.vocab_size + 2, [special["bos"], special["pad"]]), tok, device="cpu", special=special)
+    rows = s.poem_ids_batch(n=5, max_new_tokens=30)
+    assert len(rows) == 5 and all(r and not set(r) & {special["bos"], special["pad"]} for r in rows)
+
+
+class NewlineAtModel(torch.nn.Module):
+    """Fake model: always writes 春, except it writes "\\n" once the sequence is k long (k differs per row)."""
+    def __init__(self, vocab_size, newline, chun, ks):
+        super().__init__()
+        self.cfg = GPTConfig(vocab_size=vocab_size, block_size=64, n_layer=1, n_head=1, n_embd=8)
+        self.vocab_size, self.newline, self.chun, self.ks = vocab_size, newline, chun, ks
+
+    def forward(self, x):
+        logits = torch.full((x.shape[0], x.shape[1], self.vocab_size), -50.0)
+        for i, k in enumerate(self.ks):
+            logits[i, -1, self.newline if x.shape[1] >= k else self.chun] = 50.0
+        return logits, None
+
+
+def test_poems_batch_stops_each_row_at_its_own_newline():
+    tok = CharTokenizer(list("\n，。春夏秋冬山水月风花云雨"))
+    s = Sampler(NewlineAtModel(tok.vocab_size, tok.stoi["\n"], tok.stoi["春"], ks=[3, 6]), tok, device="cpu")
+    assert s.poems_batch(n=2, max_new_tokens=20) == ["春春", "春春春春春"]

@@ -1,4 +1,4 @@
-"""Data v3 "Beyond Poems": poems (data v2, unchanged split) + classical prose, with tags, option A (her design, 12-01).
+"""Data v3 "Beyond Poems": poems (data v2, unchanged split) + classical prose, with tags, option A (12-01).
 
 - Two special tokens after the vocabulary: <POEM> before every poem, <PROSE> before every prose piece.
   They are new ids, not the characters 诗 / 文, so the model can't confuse them with text.
@@ -93,7 +93,7 @@ def mixed_batch(poems, prose, batch_size, poem_frac, block_size, device):
 def prose_pieces(path=PROSE_FILE, max_len=MAX_PIECE):
     """Every prose piece (long paragraphs cut at sentence ends), before rare characters are replaced.
     Only the last piece of a paragraph ends with "\n": like a poem's "\n", it means "this text really ends".
-    A cut inside a paragraph gets no "\n" (her call, 12-01): the next piece simply continues."""
+    A cut inside a paragraph gets no "\n": the next piece simply continues."""
     for line in open(path, encoding="utf-8"):
         for paragraph in json.loads(line)["paragraphs"]:
             pieces = chunk_paragraph(paragraph, max_len)

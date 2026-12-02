@@ -11,4 +11,4 @@ Question: does reading classical prose make the poems make more sense (taste), w
 | real | random real poems | 150 |
 
 Blind, fresh judge helpers, same rubric as rounds 3–3c (`judge/PROMPT.md`).
-藏头诗: 3 rounds over the same 50 heads, seeds 2000+i / 3000+i / 4000+i, 4 models per round (see PLAN.md "Evaluation plan after v3-60k").
+藏头诗: 3 rounds over the same 50 heads, seeds 2000+i / 3000+i / 4000+i, 4 models per round.

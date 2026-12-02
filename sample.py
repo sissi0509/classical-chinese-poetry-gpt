@@ -53,6 +53,32 @@ class Sampler:
         return ids[1:]
 
     @torch.no_grad()
+    def poem_ids_batch(self, n, temperature=1.0, max_new_tokens=100):
+        """n poems written side by side in one batch (much faster than n calls of poem_ids).
+        Each row stops at its own "\\n"; finished rows keep running until all are done, then get cut.
+        Same distribution as poem_ids, but different random draws: the same seed gives different poems."""
+        x = torch.full((n, 1), self.start, dtype=torch.long, device=self.device)
+        done = torch.zeros(n, dtype=torch.bool, device=self.device)
+        banned = list(self.never)
+        for _ in range(max_new_tokens):
+            logits, _ = self.model(x[:, -self.model.cfg.block_size:])
+            logits = logits[:, -1, :] / temperature
+            if banned:
+                logits[:, banned] = float("-inf")       # never write the special tags
+            nxt = torch.multinomial(F.softmax(logits, dim=-1), num_samples=1)
+            x = torch.cat((x, nxt), dim=1)
+            done |= nxt[:, 0] == self.newline
+            if done.all():
+                break
+        rows = []
+        for row in x[:, 1:].tolist():
+            rows.append(row[: row.index(self.newline) + 1] if self.newline in row else row)
+        return rows
+
+    def poems_batch(self, n, temperature=1.0, max_new_tokens=100):
+        return [self.tok.decode(ids).strip() for ids in self.poem_ids_batch(n, temperature, max_new_tokens)]
+
+    @torch.no_grad()
     def next_id(self, ids, temperature=1.0, banned=()):
         """Sample one next character id after `ids`, never choosing an id in `banned`."""
         x = torch.tensor([ids[-self.model.cfg.block_size:]], device=self.device)

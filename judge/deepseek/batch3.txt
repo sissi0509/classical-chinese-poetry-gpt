@@ -1,0 +1,70 @@
+You are judging classical Chinese poems (Tang/Song 诗). Score only taste; form (line length, rhyme, 平仄) is checked elsewhere, so ignore it.
+
+Score each poem 1-10 on four criteria:
+1. sense (通顺): Is every line real, readable classical Chinese: real words, working grammar, no invented phrases?
+   1-3 several lines are word salad · 4-6 one or two lines don't parse or a phrase is made up · 7-8 all lines read, a word or two feel forced · 9-10 every line is natural and exact
+2. coherence (连贯): Do the lines belong to one poem: one scene or topic, couplets that connect, an ending that lands?
+   1-3 lines are unrelated · 4-6 a topic, but lines drift or jump · 7-8 clear progression, small jumps · 9-10 each couplet builds on the last; the ending turns or closes
+3. imagery (意象): Are the images concrete and fresh, and do they fit together?
+   1-3 none, or clashing · 4-6 generic stock images stacked (山 水 月 风) · 7-8 concrete, they fit the scene · 9-10 vivid, surprising, exactly chosen
+4. feeling (情感): Does a clear feeling or point come through (意境)?
+   1-3 none · 4-6 vague or only stated ("愁") · 7-8 felt through the images · 9-10 moving; image and feeling merge
+
+Judge only the text in front of you. Do not reward a poem for being famous or by a famous poet.
+If you recognise the poem (you know its title or author), set "recognised": true, otherwise false.
+
+Answer with one JSON line per poem, reason first, nothing else:
+{"id": "J001", "reason": "one or two sentences", "recognised": false, "sense": 4, "coherence": 3, "imagery": 3, "feeling": 3}
+
+There are 50 poems below (J101–J150). Score every one of them, in order, one JSON line each, and nothing else.
+
+J101 五亩边城会趣装，小峰斜掩草庐长。譍门黄独无人见，似有佳名号鹭行。
+J102 杪秋霜露重，晨起行幽谷。黄叶覆溪桥，荒村唯古木。寒花疎寂历，幽泉微断续。机心久已忘，何事惊麋鹿。
+J103 惭愧江淮南北风，扁舟千里得相从。黄州不到六十里，白浪俄生百万重。自笑一生浑类此，可怜万事不由侬。夜深魂梦先飞去，风雨对床闻晓钟。
+J104 胡人吹玉笛，一半是秦声。十月吴山晓，梅花落敬亭。愁闻出塞曲，泪满逐臣缨。却望长安道，空怀恋主情。
+J105 桂含爽气三秋首，蓂吐中旬二叶新。正是澄江如练处，玄晖应喜见诗人。
+J106 岁寒乱合无梅雨，刻尽炎光作月明。不但五更钟磬在，祇听岩溜打霜声。
+J107 翁在丛台苍莽苍，中原尊酒更徜徉。重来谩说韩彭泽，高卧空惭马顾墙。不是词臣说风格，頼君临在太平章。孤舟正在潇湘外，乘兴乘风过楚艎。
+J108 雪花憔悴吾何敢，仙桂飘飘未脱尘。断续繁弦还自弄，看看横槊赋南珍。
+J109 樯似邓林江拍天，越香巴锦万千千。滕王阁上柘枝鼓，徐孺亭西铁轴船。八部元侯非不贵，万人师长岂无权。要君严重疎欢乐，犹有河湟可下鞭。
+J110 星官游空何时落，著地亦化为宝坊。诗人昼吟山入座，醉客夜愕江撼床。蜜房各自开牖户，蚁穴或梦封侯王。不知青云梯几级，更借瘦藤寻上方。
+J111 万木阴中锁泬寥，晨门跋马听萧萧。故人自欲分茵去，逐客何妨折简招。共对春风班露草，却随明月下溪桥。击鲜故有诸郎在，三尺银刀贯柳条。
+J112 行藏庐阜四围寛，忽遣归装似鹤闲。直上华堂今咫尺，险夷山更自跻攀。
+J113 孤策迟回洛水湄，孤禽嘹唳幸人知。嵩岳望中常待我，河梁欲上未题诗。新秋爱月愁多雨，古观逢仙看尽棋。微眇此来将敢问，凤凰何日定归池。
+J114 天地生奇兽，朝廷宠近臣。覆鞍须用此，投网为何人。梨栗恩虽厚，云山梦想频。烦君远相惠，时为一沾巾。
+J115 谏省新登二直臣，万方惊喜捧丝纶。则知天子明如日，肯放淮南高卧人。
+J116 朝怜一床日，暮爱一炉火。床暖日高眠，炉温夜深坐。雀罗门嬾出，鹤发头慵裹。除却刘与吴，何人来问我。
+J117 肆筵无扣器，钉壁但镵碑。慨叹慕前躅，咨吁亦小知。饪谐棋酒伴，瓶远井泉湄。自许羲皇上，陶然绝旷夷。
+J118 朝回日日典春衣，每日江头尽醉归。酒债寻常行处有，人生七十古来稀。穿花蛱蝶深深见，点水蜻蜓款款飞。传语风光共流转，暂时相赏莫相违。
+J119 大麦成苞小麦深，秧田水满绿浮针。今年一饱全无虑，宽尽归舟去客心。
+J120 寂寂花时闭院门，美人相并立琼轩。含情欲说宫中事，鹦鹉前头不敢言。
+J121 燕台上客意何如，四五年来渐渐疎。直道莫抛男子业，遭时还与故人书。青云满眼应骄我，白发浑头少恨渠。唯念贤哉崔大让，可怜无事不歌鱼。
+J122 鞿马教鞯日，吾方老树阴。穿云千万里，偷病入禅林。尽警弹碁局，难酬饮酒吟。明朝傥来访，三叹路嵚崟。
+J123 北斗挂城边，南山倚殿前。云标金阙迥，树杪玉堂悬。半岭通佳气，中峰绕瑞烟。小臣持献寿，长此戴尧天。
+J124 南枝才放两三花，雪里吹香弄粉些。淡淡著烟浓著月，深深笼水浅笼沙。
+J125 不受尘埃半点侵，竹篱茅舍自甘心。只因误识林和靖，惹得诗人说到今。
+J126 凉风起天末，君子意如何。鸿雁几时到，江湖秋水多。文章憎命达，魑魅喜人过。应共冤魂语，投诗赠汩罗。
+J127 自昔闻清秋，华轩为迥绝。既伏不禁风，静看闻妙语。流尘片云散，黄叶多露泣。俯仰双舷歌，田家或时熟。
+J128 不讥飞燕在昭阳，但托流鶑满建章。狗监若逢杨得意，何妨持此奉君王。
+J129 诸方一别又三年，继洞余忠尚俨然。蒿里毁垣称禄守，沧州兵马守龙泉。海铅深费博浮药，山药去为巡海田。何日归梯承沆瀣，清光往往共翛然。
+J130 君问归期未有期，巴山夜雨涨秋池。何当共剪西窗烛，却话巴山夜雨时。
+J131 去年登第者，曾见二三人。自惜游方至，终期上药频。自期归沐暮，终拟只输春。为我终知爱，他乡是主人。
+J132 已是淹留岁月侵，而君宠辱在知心。揭天鬼录资身语，削木雷床绝越吟。敭历早应蒙帝力，仓箱谅复限神阴。金闺几约金闺院，斜日东风又独寻。
+J133 露湿曼红绕绿槐，绿阴送密满枝开。解酲春色怜梅晚，惭愧沧州老钓台。
+J134 角鹰初下秋草稀，铁骢抛鞚去如飞。少年猎得平原兔，马后横捎意气归。
+J135 日晏休尘虑，中园眷物华。惊禽曳啼去，弱柳受吹斜。暝早月沈碧，凉生水进涯。悠然望层堞，千翅度昏鸦。
+J136 归去峰边兴莫停，乱山环绕月边青。道人借问居何处，花笑南枝日又青。
+J137 金陵六月晓犹寒，近北天时较少暄。打尽来禽那待熟，半开萱草已先翻。独龙冈顶青千折，十字河头碧一痕。九郡报来都雨足，插秧收麦喜村村。
+J138 万机俱罢付痴憨，踪迹常容野鹿参。不脱麻衣拳作枕，几生梦在绿萝庵。
+J139 九原看雨武昌城，北望南朝一百城。忍作宫中宴仙梦，何人篱下启寒扃。
+J140 修成功行满三千，或在人间或在天。留下九还丹一粒，城南老树得升仙。
+J141 前年伐月支，城上没全师。蕃汉断消息，死生长别离。无人收废帐，归马识残旗。欲祭疑君在，天涯哭此时。
+J142 折戟沉沙铁未销，自将磨洗认前朝。东风不与周郎便，铜雀春深鏁二乔。
+J143 两袖飘飘恍欲仙，半醒半醉酒明船。太虚一室都无碍，皎月凉风石上眠。
+J144 江城如画里，山晓望晴空。两水夹明镜，双桥落彩虹。人烟寒橘柚，秋色老梧桐。谁念北楼上，临风怀谢公。
+J145 秋风得几分，山雨助秋凉。鹭占秋阴晚，蛩吟夕日长。声魔向人爱，名利到时忙。衰老无由问，篮舆十里凉。
+J146 广祐同文友，潢池阙颂余。晚年皆帝命，堕泪独郎居。馆下吹箫月，阶中得鳯书。斯人谁得似，风雨满襟裾。
+J147 朝来赴壑怒鲸豗，三径龙山气得回。铁锁碧潭谁境绝，琼尊碧水客心开。羡君借枕中秋月，王令开函上夜雷。高鸟忽惊人意快，未应堂下俯书台。
+J148 天气欲晴还欲阴，强扶头起更岑岑。睡魔欲遣茶料理，政恐蔬肠不易禁。
+J149 湍声夜泊满，未听子规恨。欲断镜湖心，六花香满袖。
+J150 玉露凋伤枫树林，巫山巫峡气萧森。江间波浪兼天涌，塞上风云接地阴。丛菊两开他日泪，孤舟一系故园心。寒衣处处催刀尺，白帝城高急暮砧。
