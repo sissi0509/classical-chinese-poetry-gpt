@@ -50,6 +50,11 @@ A lower loss means the model predicts the next character better; it does not pro
 | 藏头诗 (acrostic) | the same 50 unseen heads ([judge/acrostic/heads.json](judge/acrostic/heads.json)) for every model; head *i* always gets seed 2000 + *i*, so each head is a paired contest; blind-judged like taste | `.venv/bin/python -m judge.acrostic --models <run>` |
 | copying | lines that appear word for word in any of the 500,590 real poems | in the judge rounds |
 
+**Can the LLM judge be trusted?** Checked before using it (250 real and model poems, shuffled, source hidden):
+- It ranks real poems in the expected order: famous anthology poems 8.69 > little-known poems by master poets 7.53 > random real poems 6.83 > model poems 3.8–3.9.
+- **Fame bias, caught:** famous poems the judge *recognised* scored 9.13, the ones it didn't 7.42, about the same as the little-known master poems. Model poems are never recognised, so their scores are text-only.
+- **A small open judge isn't enough:** Qwen2.5-7B agreed with the ranking only 0.60 (Spearman) and couldn't spot nonsense (it gave model poems 7.8 for sense, Claude 4.0). Larger Qwen judges (14B, 32B) are queued.
+
 ## How it developed
 | stage | what changed | fair loss ↓ | rhyme / tones (平仄) ↑ | taste ↑ (LLM judge, /10) | what I learned |
 |---|---|---|---|---|---|
