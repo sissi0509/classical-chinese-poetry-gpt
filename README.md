@@ -82,15 +82,3 @@ Write poems with a trained model (`sample.py`, class `Sampler`):
 Three data modes (`--data-mode`): **packed** (default = v1, git tag `v1-packed`: random 128-char windows over all poems joined), **padded** (one poem per row: `<BOS>` + poem + `<PAD>`s, 65 positions; use `--batch-size 124` for the same compute per step), **docmask** (packed windows, but attention and positions reset at every poem).
 
 Results of every training run: **[checkpoints/EXPERIMENTS.md](checkpoints/EXPERIMENTS.md)**.
-
-### Training on the school GPU (Northeastern Explorer)
-```bash
-ssh explorer                                   # ~/.ssh/config: login.explorer.northeastern.edu
-git clone https://github.com/sissi0509/gushici-gpt.git && cd gushici-gpt
-bash scripts/setup_explorer.sh                 # once: Python venv with the CUDA build of torch
-# copy the prepared data from the laptop:  scp -r data/vocab.json data/split explorer:gushici-gpt/data/
-sbatch scripts/train_explorer.sbatch           # any one GPU, ≤ 2 h (stops if no GPU)
-squeue -u $USER                                # PD = waiting in the queue, R = running
-tail -f logs/<jobid>.out
-```
-Copy results back: `scp -r explorer:gushici-gpt/checkpoints/baseline-gpu checkpoints/`
