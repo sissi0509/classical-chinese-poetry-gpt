@@ -14,8 +14,10 @@ from pathlib import Path
 
 SPLIT_DIR = Path("data/split")
 PARTS = ("train", "val", "test")
-# data versions (see data/MANIFEST.md): v1 = Tang/Song; v2 = v1 + 金/元/明/清 (preprocess/v2.py)
-DATA = {"v1": ("data/split", "data/vocab.json"), "v2": ("data/split_v2", "data/vocab_v2.json")}
+# data versions (see data/MANIFEST.md): v1 = Tang/Song; v2 = v1 + 金/元/明/清 (preprocess/v2.py);
+# v3 = v2 poems + classical prose with <POEM>/<PROSE> tags (preprocess/v3.py)
+DATA = {"v1": ("data/split", "data/vocab.json"), "v2": ("data/split_v2", "data/vocab_v2.json"),
+        "v3": ("data/split_v2", "data/vocab_v3.json")}     # v3 "Beyond Poems": the v2 poem split + classical prose
 
 
 def data_paths(version):
