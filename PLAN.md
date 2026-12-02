@@ -137,6 +137,12 @@ Not in v1 (keep in mind): 孤平, 三平尾, 拗救 (allowed exceptions), 邻韵
 | … novels + drama (红楼梦, 三国演义, 聊斋志异, 牡丹亭 … 39 books) | 11.3M (16%) | 白话 / semi-classical; her call: "maybe OK" |
 | 古文观止 (local, `蒙学/guwenguanzhi.json`, traditional) | 0.12M | the famous essays (出师表, 滕王阁序, 岳阳楼记 …); NOT in NiuTrans; = "curated prose" |
 
+**Pipeline order (her call, 12-01): download → clean → dedup → THEN decide how to combine with the poems.**
+1. Download every prose source: NiuTrans 古文原文, 古文观止, 诗经, 楚辞, 周易, a plain 文选 (Daizhige's has 李善 commentary mixed in → Wikisource 《昭明文選》), later more public-domain texts from zh.wikisource (CC BY-SA; database dump) as broad reading.
+2. Clean: OpenCC → simplified; normalise punctuation (，。！？：；); strip notes/commentary; drop novels/drama; drop the 3 barely-punctuated books (三朝北盟会编, 夷坚志, 册府元龟): adding punctuation needs a trained model.
+3. Dedup across ALL prose sources, paragraph by paragraph (collections like 古文观止 and 文选 copy from 左传, 史记, 楚辞 and each other); keep the cleanest copy (诗经/楚辞/古文观止 first). Then check no poem val/test text appears inside the prose.
+4. Only then: how to combine with the poems (tags, stages, weights, curriculum: 蒙学 → 四书五经 → 史/子 → 集 → poems).
+
 **Design questions (to decide with her):**
 1. **Telling poem from prose: mode tags.** Every text starts with a tag: `<诗>…\n` or `<文>…\n`; generation starts from `<诗>`, so the model knows it's writing a poem. (Two new special tokens, like `<BOS>` in padded mode.)
 2. **Order:** (a) two stages: prose first, then poems (like a person who reads widely, then studies poetry) vs (b) one mixed run with weights (poems sampled more often). Proposal: (a) first: clearest test of the hypothesis.
