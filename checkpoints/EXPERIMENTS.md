@@ -240,3 +240,33 @@ Jobs 12305160 / 12305161 (second account), V100, `gpu` partition, 2.5 h / 2.4 h.
 - Possible reason: deep memorises more (gap 0.36) and copies the loose rhyming of 古体-like poems more often; or the deep model's samples are simply more varied. Taste (judge round 3) decides which matters.
 - Repeats are still 2–3× the real rate in every model.
 
+**Taste, judge round 3** (`judge/round3/`: 250 poems = 50 per group, blind, shuffled, 5 Claude helpers, same `judge/PROMPT.md`; ± = standard error):
+
+| group | sense | coherence | imagery | feeling | **overall** | nonsense (sense ≤ 3) |
+|---|---|---|---|---|---|---|
+| random real | 8.0 | 7.6 | 6.5 | 6.6 | **7.18 ± 0.11** | 0 |
+| long20k (anchor) | 4.7 | 4.6 | 4.5 | 4.2 | **4.45 ± 0.15** | 8 |
+| v2-60k | 5.1 | 4.7 | 4.7 | 4.4 | **4.72 ± 0.13** | **2** |
+| v2-deep12 | 4.8 | 4.7 | 4.8 | 4.3 | **4.64 ± 0.16** | 10 |
+| v2-wide512 | 5.1 | 4.7 | 5.0 | 4.5 | **4.79 ± 0.18** | 6 |
+
+- **v2 data helps taste a little** (all three v2 models +0.2 to +0.3 over long20k, ~1.5–2 standard errors).
+- **Between the three v2 models: a tie on taste** (4.64–4.79, inside each other's error bars). Deep's better loss does not show up as better poems; the 19M model writes the fewest nonsense poems (2 of 50).
+- Taste is still far below real poems (≈4.7 vs 7.2).
+
+## Scoreboard (all models, 12-01)
+↓ = lower is better, ↑ = higher is better. Taste: compare only inside one round (the judge drifts between rounds; long20k is the anchor in every round).
+
+| model | data | shape | params | fair v1 val ↓ | fair combined ↓ | rhyme ↑ | tones ↑ | repeat ≥3 ↓ | taste ↑ r1 | r2 | r3 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| *real poems* | | | | | | *88.1 / 87.5%* | *73.6 / 76.8%* | *3.3 / 3.1%* | *6.83* | *7.37* | *7.18* |
+| long20k | v1 | 6×384 | 18.2M | 3.9337 | 3.9398 | 81.6% | 77.0% | 8.2% | 3.83 | 4.08 | 4.45 |
+| pad-20k | v1 | 6×384 | 18.2M | 3.9376 | — | 82.2% | 71.2% | 7.6% | | | |
+| docmask-20k | v1 | 6×384 | 18.2M | 3.9075 | 3.9159 | 78.6% | 74.4% | 11.6% | 3.91 | | |
+| v2-40k | v2 | 6×384 | 19.3M | 3.8635 | 3.7367 | 80.8% | 75.6% | 6.4% | | 4.33 | |
+| v2-60k | v2 | 6×384 | 19.3M | 3.8330 | 3.7070 | **84.6%** | **81.0%** | 9.6% | | | 4.72 |
+| **v2-deep12** | v2 | 12×384 | 30.0M | **3.7773** | **3.6505** | 75.2% | 74.6% | 8.4% | | | 4.64 |
+| v2-wide512 | v2 | 6×512 | 30.5M | 3.7961 | 3.6692 | 83.2% | 77.8% | 8.0% | | | **4.79** |
+
+**What the three judges say together:** loss keeps improving (data, then steps, then depth); form is already at the real-poem level and doesn't follow loss; taste rose once with more data and then stayed flat. Better prediction ≠ better poems: the next gains must target taste directly (SFT on the best poems, DPO/RL with the judge, broader reading = Beyond Poems).
+
