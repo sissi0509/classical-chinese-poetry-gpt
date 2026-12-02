@@ -7,6 +7,7 @@ Usage (from the repo root, after the poems exist in judge/acrostic/):
     .venv/bin/python -m judge.acrostic_rounds build    -> judge/acrostic_r4/{A,B,C}/{testset.jsonl, blind.txt}
     .venv/bin/python -m judge.acrostic_rounds code     -> code checks (shape, rhyme, tones, repeats) per model
     .venv/bin/python -m judge.acrostic_rounds taste    -> LLM-judge taste per model: per round, pooled, paired, wins
+    add 5 after the command (e.g. `build 5`) for judge round 5: the v3 shape runs + v3-60k and v2-60k as anchors
 """
 import json
 import random
@@ -22,6 +23,16 @@ SRC = Path("judge/acrostic")
 OUT = Path("judge/acrostic_r4")
 MODELS = ("v3-60k", "v2-60k", "v2-40k", "long20k")
 ROUNDS = {"A": 2000, "B": 3000, "C": 4000}
+JUDGE_ROUNDS = {          # judge round -> (output folder, models; the first model is the paired reference)
+    "4": (OUT, MODELS),
+    "5": (Path("judge/acrostic_r5"), ("v3-60k", "v2-60k", "v3-deep12", "v3-wide512", "v3-150k", "v3-win256")),
+}
+
+
+def use_round(name):
+    """Point build/code/taste at one judge round's models and folder."""
+    global OUT, MODELS
+    OUT, MODELS = JUDGE_ROUNDS[name]
 
 
 def read(path):
@@ -85,6 +96,7 @@ def taste_table(rows):
 
 def main():
     cmd = sys.argv[1] if len(sys.argv) > 1 else "build"
+    use_round(sys.argv[2] if len(sys.argv) > 2 else "4")
     if cmd == "taste":
         rows = load_judged()
         print("| model | A | B | C | sense | **taste (150)** | nonsense | wins (of 150 heads) | v3-60k minus this (paired) |")

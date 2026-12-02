@@ -90,11 +90,34 @@ Every generated line was searched in all 500,590 real poems: 1–3 of ~950 lines
 - **The wider model wins under the constraint** (taste 4.60, best on 20 of 50 heads), although the deeper one tied or led in free poems. Paired difference deep − wide: −0.25 ± 0.15. A hypothesis: width helps when the model must fit a given character into a line.
 - **Wishes and modern words are hardest** (≈ 3.7–4.4): characters like 健康 "health" or 智能 "intelligence" are rare in classical poems, so the model writes awkward lines around them. Nature heads are easiest (up to 5.75).
 
-## 8 · Does reading classical prose help? (running now)
+## 8 · Does reading classical prose help? Not the way I tried it.
 
-**Hypothesis:** a model that only reads poems learns the form but not the meaning, like a child who memorised poems without reading anything else. Question 4 points the same way: sense and coherence have the biggest gap. So data v3 adds **55.5M characters of classical prose** (histories, philosophers, essays), half of every training batch, while the poem test sets stay exactly the same. Called "Beyond Poems", after 功夫在诗外, "the real skill of poetry lies outside poetry".
+**Hypothesis:** a model that only reads poems learns the form but not the meaning, like a child who memorised poems without reading anything else. Question 4 points the same way: sense and coherence have the biggest gap. So data v3 adds **55.5M characters of classical prose** (histories, philosophers, essays), half of every training batch, with a tag (`<POEM>` / `<PROSE>`) before each text; the poem test sets stay exactly the same. Called "Beyond Poems", after 功夫在诗外, "the real skill of poetry lies outside poetry".
 
-Compared with two references: the same compute (v2, 60k steps) and about the same number of passes over the poems (v2, 40k steps). Success = higher sense and coherence without worse form. Results will be added here.
+Then four follow-ups, each changing one thing: 2.5× the steps (150k), 12 layers, width 512, a 256-character window. Everything compared with the poems-only v2-60k (same compute as v3-60k) and v2-40k (about the same number of passes over the poems). Full tables: [judge/round5/README.md](judge/round5/README.md).
+
+![Poems-only vs. + prose: loss and taste](docs/prose_vs_poems.png)
+
+| model | fair loss ↓ | rhyme | repeats ↓ | **free taste** | nonsense (of 150) | **藏头诗 taste** |
+|---|---|---|---|---|---|---|
+| **v2-60k** (poems only) | **3.707** | **82%** | 10% | **4.85 ± 0.09** | **10** | **4.72 ± 0.09** |
+| v2-40k (poems only) | 3.737 | 80% | 9% | 4.51 | 20 | 4.44 |
+| v3-wide512 | 3.730 | 72% | 12% | 4.50 | 23 | 4.58 |
+| v3-win256 | 3.763 | 79% | 12% | 4.38 | 21 | 4.55 |
+| v3-150k | 3.736 | 79% | 12% | 4.24 | 29 | 4.47 |
+| v3-deep12 | 3.720 | 79% | 11% | 4.17 | 39 | 4.37 |
+| v3-60k | 3.799 | 79% | 13% | **3.99** | **46** | 4.41 |
+
+- **No v3 model beats the poems-only model on anything.** Loss, rhyme, repeats, free taste and 藏头诗 taste all favour v2-60k. The gap in free taste (0.35 to 0.86) is 3 to 7 standard errors of the difference, so it is not noise.
+- **Sense got worse, not better:** v3-60k writes nonsense (sense ≤ 3) in 46 of 150 poems, v2-60k in 10. The thing prose was supposed to fix is exactly what it hurt.
+- **Not just "fewer poem passes":** v3-60k saw the poems ≈12.5 times, v2-40k ≈17 times, yet v3-60k is 0.5 worse in taste. More steps help (v3-150k, ≈31 passes, +0.25) but still don't reach v2-40k.
+- **Width helps most, depth least, again:** the wide model is the best v3 model in both taste tests (as in v2's 藏头诗 test), while the deep model has the best v3 loss and the second-worst taste. **Loss and taste disagree once more** (question 1).
+- **The longer window gives nothing for loss:** at 120k steps v3-150k has read exactly as many characters as v3-win256 and has the lower loss (3.748 vs 3.763). Its small taste edge (4.38 vs 4.24) is within noise.
+- **A replication:** the two anchor models were judged again by new judges in round 5; the 藏头诗 gap between them moved from −0.28 to −0.31.
+
+**What it means:** at this size (19–30M parameters), half of the training budget spent on prose is half not spent on poems, and the prose doesn't come back as meaning. One possible reason: the tags let the model keep two separate modes, so knowing prose doesn't transfer to the poem mode. The next experiments test that directly: drop the tags and mix prose and poems in one stream, then fine-tune on poems only (the usual "pretrain, then specialise" recipe of large models).
+
+**Doesn't prove:** that prose never helps. The ratio (50/50), the tags and the model size were each tried once, with one seed per run.
 
 ## Limitations
 - **One seed per run.** The spread between seeds is not measured, so I treat loss gaps under ~0.02 and taste gaps under ~0.2 as unproven.
@@ -133,4 +156,4 @@ Compared with two references: the same compute (v2, 60k steps) and about the sam
 > *When the spring dream ends, the fishermen's songs are gone; river clouds hang thick, the grass stretches without end. Flowers fade in the Han gardens, the orioles' song grows old; the moon shines on the Qin terrace, and the wild geese cast long shadows.*
 
 ---
-Chart: `docs/make_chart.py` (numbers from the scoreboard in EXPERIMENTS.md).
+Charts: `docs/make_chart.py` and `docs/make_chart_prose.py` (numbers from EXPERIMENTS.md and judge/round5/README.md).

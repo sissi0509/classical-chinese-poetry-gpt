@@ -69,3 +69,15 @@ def test_taste_table_pairs_by_round_and_head_and_splits_tied_wins(monkeypatch):
     assert t["m1"]["wins"] == 1.5 and t["m2"]["wins"] == 0.5          # h1: m1 wins; h2: a tie, split
     assert t["m2"]["v3_minus"] == 1.0                                 # paired: (5-3 + 4-4) / 2
     assert t["m1"]["taste"] == 4.5 and t["m2"]["nonsense"] == 1
+
+
+def test_use_round_switches_models_and_output_folder(monkeypatch):
+    import judge.acrostic_rounds as ar
+    monkeypatch.setattr(ar, "MODELS", ar.MODELS)
+    monkeypatch.setattr(ar, "OUT", ar.OUT)
+    ar.use_round("5")
+    assert ar.OUT.name == "acrostic_r5"
+    assert ar.MODELS[0] == "v3-60k" and "v2-60k" in ar.MODELS                     # anchors from round 4
+    assert {"v3-deep12", "v3-wide512", "v3-150k", "v3-win256"} <= set(ar.MODELS)
+    ar.use_round("4")
+    assert ar.OUT.name == "acrostic_r4" and ar.MODELS == ("v3-60k", "v2-60k", "v2-40k", "long20k")
