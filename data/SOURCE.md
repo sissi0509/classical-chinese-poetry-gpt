@@ -58,5 +58,6 @@ Each poem: `{"author", "title", "paragraphs": [lines], "id"}`, in **traditional*
   for p in "易藏/易经/周易.txt" "集藏/文总集/文选昭明文选.txt"; do
     curl -sfL -o "$(basename "$p")" "https://raw.githubusercontent.com/garychowcmu/daizhigev20/master/$(python3 -c 'import urllib.parse,sys;print(urllib.parse.quote(sys.argv[1]))' "$p")"; done
   ```
-  ⚠️ This 文选 file has 李善's commentary mixed into the text with no markers (e.g. 出师表 is interrupted by 孟子曰：…), so it can't be used as clean text. A plain 文选 (e.g. Wikisource 《昭明文選》) is still to be found.
+  ⚠️ This 文选 file has 李善's commentary mixed into the text with no markers (e.g. 出师表 is interrupted by 孟子曰：…), so it can't be used as clean text. Not used. The plain 文选 comes from Wikisource instead (below).
+- 文选: [Wikisource 《昭明文選》](https://zh.wikisource.org/wiki/昭明文選) (text public domain; page text CC BY-SA 4.0), downloaded 2026-12-01: 62 pages (卷1–60, 卷19續, 序) as raw wikitext into `data/raw/wikisource/wenxuan/`. 李善's commentary is marked as `{{*|…}}` templates there, so `preprocess/prose.py` removes it exactly → 391,132 characters of original text. Re-download: list the pages with the API (`action=query&list=allpages&apprefix=昭明文選/`), then fetch each with `action=raw` (one request per second).
 

@@ -1,4 +1,4 @@
-"""Data v3 ("诗外"): classical prose for broad reading, cleaned and deduplicated. Not combined with the poems here.
+"""Data v3 ("Beyond Poems", from 功夫在诗外): classical prose for broad reading, cleaned and deduplicated. Not combined with the poems here.
 
 Her pipeline (PLAN.md "Data v3"): download -> clean -> dedup -> (later) decide how to combine.
 Sources (see data/SOURCE.md), in priority order: the first copy of a text wins in dedup.
@@ -125,12 +125,54 @@ def load_zhouyi(path=RAW / "daizhige/周易.txt"):
     yield {"source": "daizhige", "book": "周易", "title": "周易", "paragraphs": join_wrapped(lines)}
 
 
+def strip_templates(text):
+    """Remove every {{...}} (including nested ones, e.g. 李善's commentary {{*|...}})."""
+    out, depth, i = [], 0, 0
+    while i < len(text):
+        if text.startswith("{{", i):
+            depth += 1
+            i += 2
+        elif text.startswith("}}", i) and depth:
+            depth -= 1
+            i += 2
+        else:
+            if not depth:
+                out.append(text[i])
+            i += 1
+    return "".join(out)
+
+
+def parse_wenxuan(wikitext):
+    """One Wikisource page of 《昭明文選》 -> pieces [{title, paragraphs}]. 李善's notes are {{*|...}}
+    templates, so they are removed exactly; [[link|shown]] keeps the shown text; a piece starts at "== title ==" """
+    text = strip_templates(wikitext)
+    text = re.sub(r"\[\[(?:[^\]|]*\|)?([^\]]*)\]\]", r"\1", text)      # [[作者:孔融|孔文舉]] -> 孔文舉
+    text = re.sub(r"<[^>]+>", "", text)                                 # <div ...>, <br> ...
+    pieces, current = [], None
+    for line in text.splitlines():
+        m = re.match(r"^==\s*([^=]+?)\s*==\s*$", line)
+        if m:
+            current = {"title": m.group(1), "paragraphs": []}
+            pieces.append(current)
+        elif current is not None and line.strip("　 ") and not line.startswith((";", "=")):
+            current["paragraphs"].append(line.strip("　 "))
+    return [p for p in pieces if p["paragraphs"]]
+
+
+def load_wenxuan(folder=RAW / "wikisource/wenxuan"):
+    for path in sorted(Path(folder).glob("*.wiki")):
+        for piece in parse_wenxuan(path.read_text(encoding="utf-8")):
+            yield {"source": "wikisource", "book": "文选", "title": f"{path.stem}/{piece['title']}",
+                   "paragraphs": piece["paragraphs"]}
+
+
 def load_all():
     """In priority order: the first copy wins in dedup."""
     yield from load_poetry_json(RAW / "chinese-poetry/诗经/shijing.json", "诗经")
     yield from load_poetry_json(RAW / "chinese-poetry/楚辞/chuci.json", "楚辞")
     yield from load_zhouyi()
     yield from load_guwenguanzhi()
+    yield from load_wenxuan()
     yield from load_niutrans()
 
 
@@ -164,7 +206,7 @@ def main():
     chars = Counter()
     for d in kept:
         chars[d["book"] if d["source"] != "niutrans" else "NiuTrans (327 books − excluded)"] += sum(len(han_only(p)) for p in d["paragraphs"])
-    report = ["# Prose report (data v3, 诗外)", "",
+    report = ["# Prose report (data v3, "Beyond Poems")", "",
               f"- documents kept: {len(kept):,}; paragraphs dropped in cleaning: {dropped:,}; "
               f"removed as duplicates: {removed:,}; removed for quoting a val/test poem: {leaks:,}",
               f"- excluded books: {len(EXCLUDED_BOOKS)} (novels/drama + 3 unpunctuated)", "",

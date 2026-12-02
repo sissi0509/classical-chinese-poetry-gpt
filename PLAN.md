@@ -125,7 +125,7 @@ Not in v1 (keep in mind): 孤平, 三平尾, 拗救 (allowed exceptions), 邻韵
 - Samples: `checkpoints/<run>/t5_samples.jsonl` (seed + poem).
 - **Next (her plan, 11-30):** taste. LLM judge (tested first) → fine-tune on the best poems → DPO with the judge's pairs → maybe real RL later. True distillation (copying the teacher's probabilities) is not possible here: the API hides them, the vocabularies differ, and the teacher isn't better than real Tang poets.
 
-## Data v3 · classical prose (her idea "功夫在诗外", 12-01) — DRAFT plan, for her review
+## Data v3 "Beyond Poems" · classical prose (her idea "功夫在诗外", 12-01; name chosen 12-01)
 **Hypothesis:** a model trained only on poems learns the rules but not meaning (like a child who memorised poems). Reading broadly in 文言文 first should improve **sense** (judge), while tags keep the poem form.
 
 **Data checked 12-01:**
@@ -136,6 +136,8 @@ Not in v1 (keep in mind): 孤平, 三平尾, 拗救 (allowed exceptions), 邻韵
 | … histories, philosophy, essays, encyclopedias | ~61M | biggest: 清史稿 4.6M, 宋史 3.9M, 太平御览 3.8M, 明史 2.7M, 资治通鉴 2.6M |
 | … novels + drama (红楼梦, 三国演义, 聊斋志异, 牡丹亭 … 39 books) | 11.3M (16%) | 白话 / semi-classical; her call: "maybe OK" |
 | 古文观止 (local, `蒙学/guwenguanzhi.json`, traditional) | 0.12M | the famous essays (出师表, 滕王阁序, 岳阳楼记 …); NOT in NiuTrans; = "curated prose" |
+
+**Status 12-01:** steps 1–3 done (`preprocess/prose.py`, `data/PROSE_REPORT.md`): 55.5M clean characters (NiuTrans 55.0M, 文选 0.39M from Wikisource, 古文观止, 诗经, 楚辞, 周易); 17,294 duplicate paragraphs and 1,197 paragraphs quoting a val/test poem removed. Her calls: keep ALL categories (medicine, fortune-telling too: broad reading); poem val/test unchanged, prose only in training.
 
 **Pipeline order (her call, 12-01): download → clean → dedup → THEN decide how to combine with the poems.**
 1. Download every prose source: NiuTrans 古文原文, 古文观止, 诗经, 楚辞, 周易, a plain 文选 (Daizhige's has 李善 commentary mixed in → Wikisource 《昭明文選》), later more public-domain texts from zh.wikisource (CC BY-SA; database dump) as broad reading.
