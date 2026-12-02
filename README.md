@@ -23,17 +23,31 @@ It grows out of [build-gpt](https://github.com/sissi0509/build-gpt), my code-alo
 - Poem rules are counted in characters: 5 or 7 per line, rhyme on the last character, a given first character for 藏头诗. With one token per character, all of these are easy to check and to enforce while generating.
 - Big models like DeepSeek use byte-level BPE (common words merge into one token). That works for general text, but one token could then cross a line boundary in a poem.
 
-## Roadmap
-| Version | What it does | Status |
+## How a model is judged (loss is not the only standard)
+A lower loss means the model predicts the next character better; it does not prove the poems are better. So every model gets the same checks, and the scoreboard at the bottom of [EXPERIMENTS.md](checkpoints/EXPERIMENTS.md) puts them in one table.
+| check | what it measures | command |
 |---|---|---|
-| v1 | Writes 绝句 / 律诗 (no prompt) + a form checker that scores line length, line count, rhyme | done: models, form checker (rhyme + 平仄), LLM judge ([EXPERIMENTS.md](checkpoints/EXPERIMENTS.md)) |
-| v2 | Writes on a classical subject (`<题>秋月<诗>…`) and 藏头诗 (forced first characters) | 藏头诗 done (constrained decoding, blind-judged); titles not yet |
-| v3 | Poet style (`<李白>`), and a modern subject turned into classical keywords by a big LLM | — |
-| later | KV cache (measure the speedup) · LoRA fine-tune of a small pretrained model (Qwen) to compare · DPO / RL with a code-checked reward (rhyme, 平仄) | — |
+| fair eval | exact loss on every val poem, each scored from its own start (packed val windows start mid-poem) | `.venv/bin/python evaluate.py checkpoints/<run>/ckpt.pt …` |
+| form | rhyme (平水韵), 平仄, repeats, on 500 poems per model (5 seeds × 100, the same seeds for every model), vs. real poems | `.venv/bin/python score_samples.py checkpoints/<run>/ckpt.pt …` |
+| taste | LLM judge, blind: poems from several models + real poems shuffled, scored on sense / coherence / imagery / feeling ([judge/PROMPT.md](judge/PROMPT.md), [judge/RUBRIC.md](judge/RUBRIC.md)); fresh judge helpers each round; 150 poems per model, pooled over rounds; long20k is the anchor in every round | `judge/round*/`, `python -m judge.analyze` |
+| 藏头诗 | the same 50 unseen heads ([judge/acrostic/heads.json](judge/acrostic/heads.json)) for every model; head *i* always gets seed 2000 + *i*, so each head is a paired contest; blind-judged like taste | `.venv/bin/python -m judge.acrostic --models <run>` |
+| copying | lines that appear word for word in any of the 500,590 real poems | in the judge rounds |
 
-Data versions run alongside the model versions: **data v1** (唐/宋 poems) → **data v2** (+ 金/元/明/清 poems) → **data v3 "Beyond Poems"** (data v2 poems + 55.5M characters of classical prose; first run training now).
+## How it developed
+| stage | what changed | fair loss ↓ | rhyme / 平仄 ↑ | taste ↑ (LLM judge, /10) | what I learned |
+|---|---|---|---|---|---|
+| **v1** | 226k 唐诗 + 宋诗, 6 layers × 384 (18M params), 20k steps | 3.93 | 82% / 77% | 4.24 | the form comes quickly; the meaning wanders |
+| v1 layouts | one poem per row with padding, or document masking (attention stops at each poem) | 3.94 / 3.91 | 82% / 71%, 79% / 74% | – | about the same as plain packed windows → kept the simple layout |
+| **v2** | + 274k 金/元/明/清 poems: less famous, same forms (500k poems in all), 60k steps | 3.83 | 85% / 81% | 4.62 | **the biggest gain: more poems, even ordinary ones** (v1 had stopped improving at ~16k steps, so the steps alone were not the reason) |
+| v2 bigger | deeper (12 × 384) or wider (6 × 512), about 30M params each | 3.78 / 3.80 | 75% / 75%, 83% / 78% | 4.78 / 4.73 | the loss drops for real (beyond the noise), but taste rises only +0.1–0.2 (≈ 1 standard error) and form doesn't improve; wider wins the 藏头诗 test |
+| **v3 "Beyond Poems"** | v2 poems + 55.5M characters of classical prose, half of every batch (功夫在诗外) | training now | | | does broad reading make the poems make more sense? |
+| *real poems* | | | 88% / 74% | 6.86 | |
 
-Details and per-task review checklists: [PLAN.md](PLAN.md).
+Fair loss = exact loss on the data v1 val poems, each scored from its own start; taste = 150 poems per model, judged blind together with real poems. Every run, with its settings and notes: [EXPERIMENTS.md](checkpoints/EXPERIMENTS.md).
+
+**Ideas for later** (to decide after v3): a bigger model or more steps if v3 calls for it · titles (`<题>秋月<诗>…`) · fine-tuning on the best poems (唐诗三百首) · DPO / RL with a code-checked reward (rhyme, 平仄) · poet style · KV cache · comparing with a LoRA fine-tune of a small pretrained model (Qwen).
+
+Plans and design decisions: [PLAN.md](PLAN.md).
 
 ## Data sources
 All texts are classical and in the public domain; the digital collections are credited below. Raw files are not in this repo (too large): `data/SOURCE.md` has the exact download commands, and `data/MANIFEST.md` the checksums of every built file.
@@ -129,13 +143,3 @@ Data versions (`--data`): **v1** (default), **v2** (+ 金/元/明/清 poems), **
 ```
 
 Results of every training run: **[checkpoints/EXPERIMENTS.md](checkpoints/EXPERIMENTS.md)**.
-
-### Evaluation (loss is not the only standard)
-Every model gets three kinds of check; the scoreboard at the bottom of EXPERIMENTS.md puts them in one table.
-| check | what it measures | command |
-|---|---|---|
-| fair eval | exact loss on every val poem, each scored from its own start (packed val windows start mid-poem) | `.venv/bin/python evaluate.py checkpoints/<run>/ckpt.pt …` |
-| form | rhyme (平水韵), 平仄, repeats, on 500 poems per model (5 seeds × 100, the same seeds for every model), vs. real poems | `.venv/bin/python score_samples.py checkpoints/<run>/ckpt.pt …` |
-| taste | LLM judge, blind: poems from several models + real poems shuffled, scored on sense / coherence / imagery / feeling ([judge/PROMPT.md](judge/PROMPT.md), [judge/RUBRIC.md](judge/RUBRIC.md)); fresh judge helpers each round; 150 poems per model, pooled over rounds; long20k is the anchor in every round | `judge/round*/`, `python -m judge.analyze` |
-| 藏头诗 | the same 50 unseen heads ([judge/acrostic/heads.json](judge/acrostic/heads.json)) for every model; head *i* always gets seed 2000 + *i*, so each head is a paired contest; blind-judged like taste | `.venv/bin/python -m judge.acrostic --models <run>` |
-| copying | lines that appear word for word in any of the 500,590 real poems | in the judge rounds |
