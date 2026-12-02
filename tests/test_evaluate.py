@@ -51,3 +51,36 @@ def test_batch_size_does_not_change_the_loss():
     model = tiny_gpt()                                              # exact average over characters, not over batches
     x, y = poem_rows(POEMS, TOK, start_id=NL, fill_id=NL, row_len=40)
     assert math.isclose(poem_loss(model, x, y, batch_size=1)[0], poem_loss(model, x, y, batch_size=2)[0], rel_tol=1e-5)
+
+
+# ---- v4 step 0: tag checks (swap the start tag; put prose before each poem) ----
+
+def test_a_prose_prefix_comes_before_the_start_tag_and_is_never_scored():
+    from evaluate import prefixed_rows
+    prefix = TOK.encode("床前明月光。")
+    x, y = prefixed_rows(POEMS[:1], TOK, start_id=99, fill_id=NL, prefixes=[prefix], row_len=20)
+    plain_x, plain_y = poem_rows(POEMS[:1], TOK, start_id=99, fill_id=NL, row_len=20)
+    k = len(prefix)
+    assert x[0, :k].tolist() == prefix and x[0, k].item() == 99      # prose, then the poem's start tag
+    assert (y[0, :k] == -100).all()                                  # the prose is context only
+    assert y[0, k:k + 13].tolist() == plain_y[0, :13].tolist()       # the same 13 poem targets as without prose
+    assert x.shape == (1, k + 19)
+
+
+def test_an_empty_prefix_gives_the_plain_rows():
+    from evaluate import prefixed_rows
+    a = prefixed_rows(POEMS, TOK, start_id=99, fill_id=NL, prefixes=[[], []], row_len=40)
+    b = poem_rows(POEMS, TOK, start_id=99, fill_id=NL, row_len=40)
+    assert torch.equal(a[0], b[0]) and torch.equal(a[1], b[1])
+
+
+def test_prose_prefixes_end_at_a_piece_end_and_are_the_same_for_every_model():
+    from evaluate import prose_prefixes
+    from preprocess.v3 import tagged_stream
+    prose = tagged_stream(["春眠不觉晓。", "处处闻啼鸟。", "床前明月光。\n"] * 5, 50, TOK)
+    a = prose_prefixes(prose, n=6, length=7, seed=3)
+    b = prose_prefixes(prose, n=6, length=7, seed=3)
+    assert a == b and all(len(p) == 7 for p in a)                     # fixed seed: every model gets the same prose
+    ends = set(prose[1].tolist()[1:]) | {len(prose[0])}
+    stream = prose[0].tolist()
+    assert all(any(stream[e - 7:e] == p for e in ends if e >= 7) for p in a)

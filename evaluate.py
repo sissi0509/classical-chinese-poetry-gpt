@@ -39,6 +39,29 @@ def poem_rows(poems, tok, start_id, fill_id, row_len=66):
     return rows[:, :-1], y
 
 
+def prefixed_rows(poems, tok, start_id, fill_id, prefixes, row_len=66):
+    """v4 step 0 (b): poem_rows with a prose prefix in front of every row (all prefixes the same length).
+    The prefix is context only: its targets are -100, so the loss is still over the poem's characters."""
+    x, y = poem_rows(poems, tok, start_id, fill_id, row_len)
+    k = len(prefixes[0])
+    assert all(len(p) == k for p in prefixes), "prefixes must have one length"
+    if k == 0:
+        return x, y
+    pre = torch.tensor(prefixes, dtype=torch.long)
+    # the prefix's own targets are ignored, including the one that predicts the start tag
+    return torch.cat([pre, x], dim=1), torch.cat([torch.full((len(poems), k), -100, dtype=torch.long), y], dim=1)
+
+
+def prose_prefixes(prose, n, length, seed=0):
+    """n prose slices of `length` ids, each ending at a piece end (a sentence end), the same for every model."""
+    stream, offsets = prose
+    ends = torch.cat([offsets[1:], torch.tensor([len(stream)])])
+    ends = ends[ends >= length]
+    g = torch.Generator().manual_seed(seed)
+    picks = ends[torch.randint(len(ends), (n,), generator=g)].tolist()
+    return [stream[e - length:e].tolist() for e in picks]
+
+
 def encodable(poems, tok):
     """-> (poems whose every character is in the vocab, how many were left out). A v1 model can't
     read characters that only 元/明/清 poems use, so those poems are skipped for it (and counted)."""
@@ -65,10 +88,22 @@ def poem_loss(model, x, y, batch_size=512, device="cpu"):
     return total / count, count
 
 
+def prose_stream(tok, special, shared_tag=False):
+    """The tagged training prose, as the model saw it (<PROSE> tags, or the shared <POEM> marker for M2)."""
+    from preprocess.v3 import prose_pieces, replace_rare, tagged_stream
+    vocab = set(tok.chars)
+    tag = special["bos"] if shared_tag else special["pad"]
+    return tagged_stream([replace_rare(p, vocab) for p in prose_pieces()], tag, tok)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("checkpoints", nargs="+")
     ap.add_argument("--split", choices=("val", "test"), default="val", help="test = only for the final eval")
+    ap.add_argument("--start", choices=("poem", "prose"), default="poem",
+                    help="v3/v4 tag check (a): start every poem with <PROSE> instead of <POEM>")
+    ap.add_argument("--prose-prefix", type=int, default=0,
+                    help="tag check (b): put this many ids of real prose (ending at a sentence) before every poem")
     args = ap.parse_args()
     device = "cuda" if torch.cuda.is_available() else "mps" if torch.backends.mps.is_available() else "cpu"
     part = 1 if args.split == "val" else 2
@@ -85,17 +120,26 @@ def main():
         tok = CharTokenizer.load(data_paths(data)[1])
         special = ckpt.get("special")
         start = special["bos"] if special else tok.stoi["\n"]
+        if args.start == "prose":
+            start = special["pad"]                         # v3: <PROSE> (never generated, but trained as a tag)
+        prose = prose_stream(tok, special, ckpt["args"].get("shared_tag")) if args.prose_prefix else None
+        if args.prose_prefix + 65 > ckpt["config"]["block_size"]:
+            raise SystemExit(f"--prose-prefix {args.prose_prefix} + 65 > window {ckpt['config']['block_size']}")
         scores = {}
         for name, poems in (("v1", v1_poems), ("new", new_poems)):
             poems, skipped = encodable(poems, tok)
             if poems:
-                x, y = poem_rows(poems, tok, start_id=start, fill_id=start, row_len=66)
+                prefixes = (prose_prefixes(prose, len(poems), args.prose_prefix, seed=len(poems))
+                            if prose else [[]] * len(poems))
+                x, y = prefixed_rows(poems, tok, start_id=start, fill_id=start, prefixes=prefixes, row_len=66)
                 scores[name] = (*poem_loss(model, x, y, device=device), skipped)
         line = f"{path} (data {data}):"
         for name, (loss, n, skipped) in scores.items():
             line += f"  {name} {loss:.4f}" + (f" ({skipped:,} poems skipped: unknown characters)" if skipped else "")
         if len(scores) == 2:
             line += f"  combined {combined([scores['v1'][:2], scores['new'][:2]])[0]:.4f}"
+        if args.start != "poem" or args.prose_prefix:
+            line += f"   [start {args.start}, prose prefix {args.prose_prefix}]"
         print(line + f"   (training-time best val {ckpt['val_loss']:.4f} at step {ckpt['step']})")
 
 
