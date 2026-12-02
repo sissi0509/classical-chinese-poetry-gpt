@@ -8,6 +8,9 @@
 - "Aligned packing": each stream is one long tensor; a window starts at a randomly chosen tag position and
   runs block_size tokens (continuing into the next poem / piece). No padding.
 - Option A: every batch mixes poem windows and prose windows (poem_frac of the rows are poems).
+- v4 (12-02): --mix = "block windows": every window = ONE prose block + ONE block of whole poems (about half
+  each, so 50/50 without copies); rows take turns prose -> poems / poems -> prose; the two blocks meet at a piece
+  boundary and every poem is whole. --shared-tag = prose gets the <POEM> id too (one shared marker for every text).
 
 Usage (from the repo root, after preprocess.prose):  .venv/bin/python -m preprocess.v3   -> data/vocab_v3.json
 (vocab v3 = v2 + 5 prose punctuation marks + one unknown token □ for rare characters)
@@ -85,9 +88,50 @@ def get_aligned_batch(stream, offsets, n, block_size, device):
 def mixed_batch(poems, prose, batch_size, poem_frac, block_size, device):
     """Option A: the first round(batch_size * poem_frac) rows are poem windows, the rest prose windows."""
     n_poem = round(batch_size * poem_frac)
+    if n_poem == batch_size:                         # fine-tune on poems only (--poem-frac 1.0)
+        return get_aligned_batch(*poems, n_poem, block_size, device)
     xp, yp = get_aligned_batch(*poems, n_poem, block_size, device)
     xs, ys = get_aligned_batch(*prose, batch_size - n_poem, block_size, device)
     return torch.cat([xp, xs]), torch.cat([yp, ys])
+
+
+def pick_poems(lengths, target, max_poems=8):
+    """Indices of different random poems whose total length is closest to target (at least one poem)."""
+    chosen, total = [], 0
+    for i in torch.randint(len(lengths), (max_poems,)).tolist():   # (randperm of 400k poems per row is too slow)
+        if i in chosen:
+            continue
+        if chosen and abs(total + lengths[i] - target) >= abs(total - target):
+            break
+        chosen.append(i)
+        total += lengths[i]
+    return chosen
+
+
+def block_batch(poems, prose, n, block_size, device):
+    """v4 block windows: every row = ONE prose block + ONE block of whole, different poems (about half each).
+    Even rows: prose -> poems; the prose ends at a piece end (a sentence end), the row ends with a whole poem.
+    Odd rows: poems -> prose; the prose starts at a piece (a tag) and is cut at the window's end.
+    Rows are block_size + 1 ids long: x = row[:-1], y = row[1:]."""
+    (poem_ids, poem_off), (prose_ids, prose_off) = poems, prose
+    poem_end = torch.cat([poem_off[1:], torch.tensor([len(poem_ids)])])
+    lengths = (poem_end - poem_off).tolist()
+    piece_end = torch.cat([prose_off[1:], torch.tensor([len(prose_ids)])])
+    rows = []
+    for r in range(n):
+        picked = pick_poems(lengths, (block_size + 1) / 2)
+        poem_part = torch.cat([poem_ids[poem_off[i]:poem_end[i]] for i in picked])
+        need = block_size + 1 - len(poem_part)
+        if r % 2 == 0:                                   # prose -> poems: a prose slice that ends at a piece end
+            lo = int(torch.searchsorted(piece_end, need))              # ends are sorted: valid = a suffix
+            e = piece_end[torch.randint(lo, len(piece_end), (1,))].item()
+            rows.append(torch.cat([prose_ids[e - need:e], poem_part]))
+        else:                                            # poems -> prose: a prose slice that starts at a piece
+            hi = int(torch.searchsorted(prose_off, len(prose_ids) - need, right=True))   # valid = a prefix
+            b = prose_off[torch.randint(hi, (1,))].item()
+            rows.append(torch.cat([poem_part, prose_ids[b:b + need]]))
+    rows = torch.stack(rows)
+    return rows[:, :-1].to(device), rows[:, 1:].to(device)
 
 
 def prose_pieces(path=PROSE_FILE, max_len=MAX_PIECE):

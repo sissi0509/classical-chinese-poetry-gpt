@@ -1,0 +1,43 @@
+run ft-v2-60k: {'name': 'ft-v2-60k', 'max_iters': 5000, 'eval_interval': 250, 'eval_iters': 50, 'batch_size': 64, 'block_size': 128, 'n_layer': 6, 'n_head': 6, 'n_embd': 384, 'dropout': 0.2, 'lr': 0.0001, 'tie_weights': False, 'seed': 1337, 'require_cuda': True, 'save_at': [], 'data': 'v2', 'poem_frac': 0.5, 'mix': False, 'shared_tag': False, 'init_from': 'checkpoints/v2-60k/ckpt.pt', 'lr_decay': True, 'warmup': 200, 'sample_set': 100, 'data_mode': 'packed'}
+code: git commit 38ed760
+GPU: Tesla V100-SXM2-32GB
+poems train/val/test: 400,470 / 50,060 / 50,060   tokens train/val: 19,266,414 / 2,408,340   data mode: packed   device: cuda
+parameters: 19.34M   tie_weights: False   expected step-0 loss ln(11260) = 9.33
+init from checkpoints/v2-60k/ckpt.pt (its step 60000, val 3.7697)
+step     0  train 3.5559  val 3.7876  (3s)
+step   250  train 3.5357  val 3.7734  (25s)
+step   500  train 3.5300  val 3.7476  (47s)
+step   750  train 3.5348  val 3.7551  (70s)
+step  1000  train 3.5227  val 3.7562  (91s)
+step  1250  train 3.5281  val 3.7621  (113s)
+step  1500  train 3.5161  val 3.7515  (134s)
+step  1750  train 3.5164  val 3.7545  (156s)
+step  2000  train 3.5174  val 3.7537  (178s)
+step  2250  train 3.5177  val 3.7573  (199s)
+step  2500  train 3.5095  val 3.7489  (221s)
+step  2750  train 3.5052  val 3.7508  (242s)
+step  3000  train 3.4931  val 3.7554  (264s)
+step  3250  train 3.5054  val 3.7374  (286s)
+step  3500  train 3.5137  val 3.7435  (308s)
+step  3750  train 3.5055  val 3.7503  (330s)
+step  4000  train 3.5052  val 3.7465  (351s)
+step  4250  train 3.5149  val 3.7347  (373s)
+step  4500  train 3.4944  val 3.7453  (396s)
+step  4750  train 3.5004  val 3.7344  (417s)
+step  5000  train 3.5091  val 3.7417  (440s)
+done: 5000 steps in 441s, 0.088s/step, best val 3.7344
+samples:
+重重玉树绕山幽，坐看幽亭曲水流。亭上好山都在户，道旁尘土自多愁。遗民尽在秋园里，多病吾徒替督邮。岂识旧时风景好，五湖归路踏清幽。
+雨深溪筿未全疏，树底残花似昔初。自是冰壶贮寒碧，五年头白不关渠。
+长房燕子破春寒，灼灼红英上玉阑。遗址半消麋鹿迹，落花飞雨燕飞残。
+学古循良节，君今忆隽游。身持节钺远，功称羽林优。汉室勋庸在，汉廷勋业收。儒科增国里，济世早成休。
+一水通前路，千山隐几家。藤穿开路竹，风落数枝花。就岸芳菲尽，登舟日到斜。此中堪隐几，直在白云家。
+木芍药夭饶国色，有人栽著暨阳人。别时一朵如花片，祇向春风把钓纶。
+夜张火旗白气寒，罢驱鸡犬封林坰。掣琴千仞瀑布白，绕涧一涧冰壶清。
+奔波冲浪白，飞盖上雕鞍。形势朝𬯀𬟽，川原日变丹。江潭舟楫会，风雨路途难。观物知无已，埋轮向洛盘。
+松茶果熟见经旬，孤负看花与惜春。请看东风有开落，谁知曾许见情人。
+笑掷锋铓战道州，筵开幕府向枫秋。月中盘马迎朱毂，天际飞龙走黑流。方朔烽烟回黑贼，邯郸战血壮枫宸。南来十万诸侯印，刺股当时尽不忧。
+sample set (form check):
+| | poems | shape | rhyme | tones (all pass) | avg tone score | repeat ≥3 | form mix |
+|---|---|---|---|---|---|---|---|
+| ft-v2-60k | 500 | 98.8% ± 1.1% | 80.8% ± 3.7% | 76.2% ± 2.8% | 0.968 ± 0.009 | 7.0% ± 2.5% | 五绝 10% 五律 26% 七绝 33% 七律 29% |

@@ -1,0 +1,43 @@
+run ft-m1: {'name': 'ft-m1', 'max_iters': 5000, 'eval_interval': 250, 'eval_iters': 50, 'batch_size': 64, 'block_size': 256, 'n_layer': 6, 'n_head': 6, 'n_embd': 384, 'dropout': 0.2, 'lr': 0.0001, 'tie_weights': False, 'seed': 1337, 'require_cuda': True, 'save_at': [], 'data': 'v3', 'poem_frac': 1.0, 'mix': False, 'shared_tag': False, 'init_from': 'checkpoints/v4-mix-tags/ckpt.pt', 'lr_decay': True, 'warmup': 200, 'sample_set': 100, 'data_mode': 'packed'}
+code: git commit 38ed760
+GPU: Tesla V100-SXM2-32GB
+poems train/val/test: 400,470 / 50,060 / 50,060   tokens poems train/val: 19,666,884 / 2,458,400   prose: 67,661,288 (929,180 pieces)   poem share per batch: 1.0   shared tag: False   data mode: packed   device: cuda
+parameters: 19.39M   tie_weights: False   expected step-0 loss ln(11268) = 9.33
+init from checkpoints/v4-mix-tags/ckpt.pt (its step 51250, val 4.0082)
+step     0  train 3.9076  val 4.0076  (5s)
+step   250  train 3.6190  val 3.7373  (48s)
+step   500  train 3.6040  val 3.7254  (91s)
+step   750  train 3.5932  val 3.7171  (134s)
+step  1000  train 3.5877  val 3.7077  (178s)
+step  1250  train 3.5845  val 3.7168  (221s)
+step  1500  train 3.5815  val 3.7024  (263s)
+step  1750  train 3.5734  val 3.7033  (306s)
+step  2000  train 3.5685  val 3.7009  (348s)
+step  2250  train 3.5654  val 3.6930  (392s)
+step  2500  train 3.5557  val 3.6868  (435s)
+step  2750  train 3.5619  val 3.6902  (478s)
+step  3000  train 3.5581  val 3.6908  (520s)
+step  3250  train 3.5574  val 3.6907  (562s)
+step  3500  train 3.5523  val 3.6873  (604s)
+step  3750  train 3.5549  val 3.6888  (646s)
+step  4000  train 3.5457  val 3.6864  (688s)
+step  4250  train 3.5517  val 3.6848  (732s)
+step  4500  train 3.5551  val 3.6842  (776s)
+step  4750  train 3.5406  val 3.6775  (819s)
+step  5000  train 3.5418  val 3.6804  (862s)
+done: 5000 steps in 863s, 0.173s/step, best val 3.6775
+samples:
+君才专镇两封侯，父老从容逐胜游。和句寄乡当逻逻，和烟缭绕见楼楼。谁知万里匈奴语，此日千金汉使舟。安得他时到谯北，璧相殷印武侯侯。
+尘海宁经年旱消，今春新旱倍萧条。为车旋作千家赋，可是江山更寂寥。
+我昔陵湖王子乡，山中烟霞口生凉。大椿南下此时寿，九节西来几度忙。
+春来花气觉轻寒，点点莺声落酒阑。流水隔帘人不到，一枝独立尽长叹。
+词人避世可人留，夜夜幽光一月秋。愁里况逢芳草色，姓名犹载杜陵留。
+寒登石岭路，日外挂危楼。城郭败蝉响，夷犹束雾收。远村连积翠，嘉树入平畴。烟突高层入，中原失旧游。
+贲郁茅容阜，流泉径向西。此中小洞辟，遥望碧云迷。古地龙为氏，幽人鹿胜题。平生征气概，烂漫龙虎溪。
+犹逢残腊约，徙倚谢微晖。久客思乡垄，欢情怯夕晖。地寒归骑重，军断落霞微。莫更乡山隔，征鸿不禁飞。
+一室渐离世，空窗见苇芦。心虚无止色，宇宙绝交无。南浦空游子，西风忆老夫。菊花随处好，老尽一枯株。
+平生只合泛回舟，三度迎潮上斗楼。一夜波声千里雨，几回催到碧罗浮。
+sample set (form check):
+| | poems | shape | rhyme | tones (all pass) | avg tone score | repeat ≥3 | form mix |
+|---|---|---|---|---|---|---|---|
+| ft-m1 | 500 | 99.6% ± 0.9% | 78.0% ± 4.9% | 76.6% ± 3.5% | 0.968 ± 0.005 | 10.4% ± 2.5% | 五绝 6% 五律 24% 七绝 39% 七律 31% |

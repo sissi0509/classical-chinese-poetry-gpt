@@ -115,7 +115,25 @@ Then four follow-ups, each changing one thing: 2.5× the steps (150k), 12 layers
 - **The longer window gives nothing for loss:** at 120k steps v3-150k has read exactly as many characters as v3-win256 and has the lower loss (3.748 vs 3.763). Its small taste edge (4.38 vs 4.24) is within noise.
 - **A replication:** the two anchor models were judged again by new judges in round 5; the 藏头诗 gap between them moved from −0.28 to −0.31.
 
-**What it means:** at this size (19–30M parameters), half of the training budget spent on prose is half not spent on poems, and the prose doesn't come back as meaning. One possible reason: the tags let the model keep two separate modes, so knowing prose doesn't transfer to the poem mode. The next experiments test that directly: drop the tags and mix prose and poems in one stream, then fine-tune on poems only (the usual "pretrain, then specialise" recipe of large models).
+**What it means:** at this size (19–30M parameters), half of the training budget spent on prose is half not spent on poems, and the prose doesn’t come back as meaning. One possible reason was that the tags let the model keep two separate modes; the follow-up below tests it.
+
+**Follow-up (v4): do the tags keep two separate modes, and does a poem fine-tune help?** Full tables: [judge/round6/README.md](judge/round6/README.md), tag checks in [EXPERIMENTS.md](checkpoints/EXPERIMENTS.md).
+
+- **The tags really are a mode switch.** Starting a test poem with `<PROSE>` instead of `<POEM>` raises v3's poem loss by +0.35. Putting 60 characters of real prose before each poem raises v3-win256's loss by +0.67: with pure windows it never saw prose followed by a poem.
+- **Mixed windows fix the switch, not the poems.** M1 trains on windows of one prose block + whole poems (tags kept); prose in front now costs only +0.18. M2 uses one shared marker for everything; after prose it expects more prose (+0.81), since nothing says "a poem starts here". But neither writes better poems than v3-win256: fair loss 3.776 / 3.767 vs 3.763, free taste 4.31 / 4.23 vs 4.32.
+- **A short poem-only fine-tune is what helps the prose models:** 5,000 steps with a learning rate falling to 0 raise free taste by about +0.3 (v3-win256 4.32 → 4.65, M1 → 4.60, M2 → 4.55), closing most of the gap to poems-only.
+- **Poems-only still wins:** the same fine-tune on v2-60k gives the best model of the project: fair loss 3.669, free taste 4.76, 藏头诗 4.82. Mixing made no measurable difference before or after the fine-tune.
+
+| model (round 6, same judges) | fair loss ↓ | free taste | nonsense | 藏头诗 taste |
+|---|---|---|---|---|
+| **ft-v2-60k** (poems only + fine-tune) | **3.669** | **4.76 ± 0.09** | **17** | **4.82 ± 0.09** |
+| v2-60k | 3.707 | 4.70 | 19 | 4.67 |
+| ft-v3-win256 | 3.704 | 4.65 | 27 | 4.56 |
+| ft-m1 (blocks, two tags) | 3.718 | 4.60 | 25 | 4.49 |
+| ft-m2 (blocks, one marker) | 3.709 | 4.55 | 18 | 4.57 |
+| v3-win256 / M1 / M2 before fine-tune | 3.763 / 3.776 / 3.767 | 4.32 / 4.31 / 4.23 | 30 / 28 / 35 | 4.52 / 4.39 / 4.44 |
+
+(Round 6 used new judges and new samples; v2-60k's free taste moved from 4.85 in round 5 to 4.70, so compare within a round.)
 
 **Doesn't prove:** that prose never helps. The ratio (50/50), the tags and the model size were each tried once, with one seed per run.
 
