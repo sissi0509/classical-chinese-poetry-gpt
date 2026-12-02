@@ -52,3 +52,21 @@ def test_batched_batches_are_repeatable_and_complete():
     a = write_batches(sampler, seeds=[1, 2], n=4, max_new_tokens=20, batched=True)
     b = write_batches(sampler, seeds=[1, 2], n=4, max_new_tokens=20, batched=True)
     assert a == b and [len(x) for x in a] == [4, 4] and a[0] != a[1]
+
+
+def test_write_sample_set_saves_every_poem_with_its_seed_and_returns_a_table_row(tmp_path):
+    import json
+    from score_samples import write_sample_set
+    out = tmp_path / "run" / "t5_samples_batched.jsonl"
+    out.parent.mkdir()
+    line = write_sample_set(make_sampler(), out, seeds=(1, 2), n=3, max_new_tokens=20)
+    rows = [json.loads(l) for l in out.read_text(encoding="utf-8").splitlines()]
+    assert [r["seed"] for r in rows] == [1, 1, 1, 2, 2, 2] and all("poem" in r for r in rows)
+    assert line.startswith("| run | 6 |")                          # the run folder's name, then the poem count
+
+
+def test_train_writes_the_500_poem_set_by_default(monkeypatch):
+    import sys
+    from train import parse_args
+    monkeypatch.setattr(sys, "argv", ["train.py"])
+    assert parse_args().sample_set == 100                          # 5 seeds x 100 = 500 poems; 0 = skip

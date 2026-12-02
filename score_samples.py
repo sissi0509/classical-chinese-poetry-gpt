@@ -74,6 +74,17 @@ def row(name, summaries):
     return f"| {name} | {sum(s['poems'] for s in summaries)} | " + " | ".join(cells) + f" | {mix} |"
 
 
+def write_sample_set(sampler, out, seeds=SEEDS, n=100, temperature=1.0, max_new_tokens=100):
+    """The standard sample set: n batched poems per seed -> out (one {"seed", "poem"} per line).
+    -> the form table row, named after out's folder (the run)."""
+    batches = write_batches(sampler, seeds, n, temperature, max_new_tokens, batched=True)
+    with Path(out).open("w", encoding="utf-8") as f:
+        for seed, batch in zip(seeds, batches):
+            for poem in batch:
+                f.write(json.dumps({"seed": seed, "poem": poem}, ensure_ascii=False) + "\n")
+    return row(Path(out).parent.name, [summarize(b) for b in batches])
+
+
 HEADER = ("| | poems | shape | rhyme | tones (all pass) | avg tone score | repeat ≥3 | form mix |\n"
           "|---|---|---|---|---|---|---|---|")
 
@@ -95,9 +106,12 @@ def main():
         print(row("train (all)", [summarize([poem_to_text(p).strip() for p in train])]))
     for path in args.checkpoints:
         sampler = Sampler.from_checkpoint(path)
-        batches = write_batches(sampler, n=args.n, temperature=args.temperature, batched=args.batched)
-        out = Path(path).parent / ("t5_samples_batched.jsonl" if args.batched else "t5_samples.jsonl")
-        with out.open("w", encoding="utf-8") as f:
+        if args.batched:
+            print(write_sample_set(sampler, Path(path).parent / "t5_samples_batched.jsonl", n=args.n,
+                                   temperature=args.temperature), flush=True)
+            continue
+        batches = write_batches(sampler, n=args.n, temperature=args.temperature)
+        with (Path(path).parent / "t5_samples.jsonl").open("w", encoding="utf-8") as f:
             for seed, batch in zip(SEEDS, batches):
                 for poem in batch:
                     f.write(json.dumps({"seed": seed, "poem": poem}, ensure_ascii=False) + "\n")

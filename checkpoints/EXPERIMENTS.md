@@ -32,6 +32,10 @@ Each run has a folder next to this file: `<name>/train.log` (everything printed:
 | 17 | v3-win256 | `--data v3 --max-iters 60000 --save-at 40000 --block-size 256` (vs. run 13: only the window) | 19.39M | 60,000 | 3.7171 (v3 val with 256-char windows, step 59,000: not comparable) | 41 | 0.01 | V100, 0.174 s/step, 2 h 54 min | **fair combined 3.7627** (v1 3.8831, new 3.6704): −0.036 vs run 13, but it also saw 2× the characters, so compare with run 14 at 120k (same characters). Poems are ~60 characters, so a longer window mostly adds the *previous* text, not more of the same poem. Batched form (500): rhyme 79.0%, tones 75.0%, repeat 11.6%. Round 5 (judge/round5): free taste 4.38 ± 0.09 (21 nonsense), 藏头诗 4.55 ± 0.09; v2-60k 4.85 / 4.72 |
 | 18 | v4-mix-tags (M1) | `--data v3 --mix --block-size 256 --max-iters 60000 --save-at 40000` (vs. run 17: only the windows: each = one prose block + one block of whole poems, ~50/50, rows take turns prose→poems / poems→prose; tags `<POEM>`/`<PROSE>` kept) | 19.39M | 60,000 | 4.0082 (training-time val = pure 256-char poem windows, which this run never trained on: NOT comparable; use the fair eval) | | | V100, 0.17 s/step, 2 h 54 min | Question: do pure windows stop prose from helping poems? |
 | 19 | v4-mix-shared (M2) | `--data v3 --mix --shared-tag --block-size 256 --max-iters 60000 --save-at 40000` (vs. run 18: only the markers: one shared marker before every poem and prose piece) | 19.39M | 60,000 | 3.8499 (training-time val = pure 256-char poem windows, which this run never trained on: NOT comparable; use the fair eval) | | | V100, 0.17 s/step, 2 h 52 min | Question: do the two tags let the model keep a separate poem mode? |
+| 20 | ft-v3-win256 (fine-tune) | `--data v3 --poem-frac 1.0 --block-size 256 --init-from v3-win256` + `--lr 1e-4 --lr-decay --warmup 200 --max-iters 5000` poems only; from run 17 (pure windows, two tags) | same as its start | 5,000 | *running* (submitted 12-02, V100) | | | | |
+| 21 | ft-m1 (fine-tune) | `--data v3 --poem-frac 1.0 --block-size 256 --init-from v4-mix-tags` + `--lr 1e-4 --lr-decay --warmup 200 --max-iters 5000` poems only; from run 18 (block windows, two tags) | same as its start | 5,000 | *running* (submitted 12-02, V100) | | | | |
+| 22 | ft-m2 (fine-tune) | `--data v3 --poem-frac 1.0 --block-size 256 --shared-tag --init-from v4-mix-shared` + `--lr 1e-4 --lr-decay --warmup 200 --max-iters 5000` poems only; from run 19 (block windows, one marker) | same as its start | 5,000 | *running* (submitted 12-02, V100) | | | | |
+| 23 | ft-v2-60k (fine-tune) | `--data v2 --init-from v2-60k` + `--lr 1e-4 --lr-decay --warmup 200 --max-iters 5000` poems only; from run 10 v2-60k (poems only): control = what the fine-tune alone adds | same as its start | 5,000 | *running* (submitted 12-02, V100) | | | | |
 
 ## Loss curves (train / val)
 
@@ -333,3 +337,19 @@ Paired differences (same head, same seed): deep − long20k +0.28 ± 0.19; deep 
 - **Same seed → similar poems across models** (e.g. 机器学习: 60k, deep and wide all start "机心真…澜…"): the models learned similar distributions, which makes this a good paired test.
 - Best acrostic (wide, 7.5): 春梦醒时渔唱尽，江云漠漠草茫茫。花残汉苑莺声老，月照秦台雁影长。 (春江花月)
 
+
+## v4 Step 0 · tag checks (12-02) · `evaluate.py --start prose` / `--prose-prefix N`
+
+Fair poem loss (v1 + new val poems, scored on the poem only; lower = better). "Wrong tag" = the poem starts with `<PROSE>` instead of `<POEM>`. "Prose in front" = N characters of real training prose (ending at a sentence, the same for every model) before `<POEM>` + poem; the prose is context only, never scored.
+
+| model | windows | markers | normal | wrong tag | 60 prose in front | 128 prose in front |
+|---|---|---|---|---|---|---|
+| v3-60k | pure | two tags | 3.799 | 4.151 (+0.35) | 4.080 (+0.28) | (window 128: no room) |
+| v3-win256 | pure | two tags | 3.763 | 4.123 (+0.36) | 4.428 (+0.67) | 4.560 (+0.80) |
+| v4-mix-tags (M1) | blocks | two tags | 3.776 | 4.231 (+0.45) | 3.961 (+0.18) | 3.999 (+0.22) |
+| v4-mix-shared (M2) | blocks | one shared marker | 3.767 | (meaningless: M2 never saw `<PROSE>`) | 4.582 (+0.81) | 5.173 (+1.41) |
+
+- **The tags are a mode switch** in v3 and M1: the wrong tag costs +0.35 to +0.45.
+- **Pure windows never taught the prose → poem switch:** v3-win256 loses +0.67 / +0.80 with prose in front. **Block windows fix it** when the tags stay: M1 only +0.18 / +0.22.
+- **Without tags, a poem after prose is a surprise:** M2's shared marker says only "a new text starts", and after prose the model expects more prose (+0.81 / +1.41, worse with longer prose). At the start of a window M2 is fine (normal 3.767): in training a marker at position 0 always began a poem.
+- On its own (normal), mixing changed the fair loss little: M2 3.767 ≈ v3-win256 3.763; M1 3.776. M1/M2 checkpoints were picked by the training-time val (pure poem windows they never trained on): M1 = step 51,250, M2 = 58,750.

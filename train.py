@@ -71,6 +71,9 @@ def parse_args():
     ap.add_argument("--init-from", help="fine-tune: start from this checkpoint's weights (same shape + tags)")
     ap.add_argument("--lr-decay", action="store_true", help="cosine learning rate from --lr down to 0 at --max-iters")
     ap.add_argument("--warmup", type=int, default=0, help="steps of linear learning-rate warm-up (fine-tunes: ~200)")
+    ap.add_argument("--sample-set", type=int, default=100,
+                    help="after training: write 5 seeds x this many batched poems (t5_samples_batched.jsonl) "
+                         "and log their form scores; 0 = skip")
     ap.add_argument("--data-mode", choices=("packed", "padded", "docmask"), default="packed",
                     help="packed = random windows over all poems joined (v1); padded = one poem per row, "
                          "<BOS> + poem + <PAD>s; docmask = packed windows, attention + positions reset at each poem")
@@ -315,8 +318,13 @@ class Trainer:
     def write_samples(self, n=10):
         """Write n poems from the best checkpoint to samples.txt (via Sampler, which also does acrostics)."""
         self.model.load_state_dict(torch.load(self.out / "ckpt.pt", map_location=self.device)["model"])
-        samples = Sampler(self.model, self.tok, self.device, self.special).write_samples(self.out / "samples.txt", n)
+        sampler = Sampler(self.model, self.tok, self.device, self.special)
+        samples = sampler.write_samples(self.out / "samples.txt", n)
         self.log("samples:\n" + "\n".join(samples))
+        if self.args.sample_set:                     # the standard 500-poem set + its form scores
+            from score_samples import HEADER, write_sample_set
+            line = write_sample_set(sampler, self.out / "t5_samples_batched.jsonl", n=self.args.sample_set)
+            self.log("sample set (form check):\n" + HEADER + "\n" + line)
 
 
 def main():
