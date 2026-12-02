@@ -145,6 +145,14 @@ Not in v1 (keep in mind): 孤平, 三平尾, 拗救 (allowed exceptions), 邻韵
 3. Dedup across ALL prose sources, paragraph by paragraph (collections like 古文观止 and 文选 copy from 左传, 史记, 楚辞 and each other); keep the cleanest copy (诗经/楚辞/古文观止 first). Then check no poem val/test text appears inside the prose.
 4. Only then: how to combine with the poems (tags, stages, weights, curriculum: 蒙学 → 四书五经 → 史/子 → 集 → poems).
 
+**Training design (her calls, 12-01) — for review before building:**
+- **Tags:** `<诗>` before every poem, `<文>` before every prose paragraph (two new special tokens; generation starts from `<诗>`).
+- **Poem split unchanged:** data v2 train/val/test as they are; prose goes into training (optional: ~1% prose held out only to watch prose learning, not used for comparisons).
+- **Every window starts with a tag ("aligned packing", no padding):** two token streams (poems, prose); record the position of every tag; a window starts at a randomly chosen tag position and runs 128 characters (continuing into the next poem/paragraph). Her concern answered: padding wastes ~29% compute and cuts prose into disconnected 65-character pieces; aligned packing keeps full windows and cross-sentence context.
+- **Mixing, options to compare:** A · mix inside each batch (e.g. 32 poem + 32 prose windows; `--poem-frac 0.5`) = first run; D · two stages (prose first, then poems: the scholar's curriculum) = second run. B (alternating batches) and C (one shuffled stream) are probably not worth a run each.
+- **Model:** the best shape so far (deep 12×384, or wide: wide won the 藏头诗 test, deep the loss; decide before the run). Compare with the same shape trained on poems only (run 11 or 12), same steps.
+- **Eval:** fair poem val (start token `<诗>`), form checker (500 poems), judge (150 poems, blind, mixed with the poems-only model), 藏头诗 test (same 50 heads).
+
 **Design questions (to decide with her):**
 1. **Telling poem from prose: mode tags.** Every text starts with a tag: `<诗>…\n` or `<文>…\n`; generation starts from `<诗>`, so the model knows it's writing a poem. (Two new special tokens, like `<BOS>` in padded mode.)
 2. **Order:** (a) two stages: prose first, then poems (like a person who reads widely, then studies poetry) vs (b) one mixed run with weights (poems sampled more often). Proposal: (a) first: clearest test of the hypothesis.
