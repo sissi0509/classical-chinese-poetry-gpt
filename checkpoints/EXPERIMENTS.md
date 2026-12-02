@@ -226,3 +226,17 @@ Jobs 12305160 / 12305161 (second account), V100, `gpu` partition, 2.5 h / 2.4 h.
 - **Trade-off:** both memorise much sooner (gap 0.22 → 0.33–0.36; wide's best was already at 55,750). Deep is also ~10% slower per step than wide (more sequential layers).
 - **Reading:** capacity was a limit, and depth (more rounds of combining) used it better than width for poems. With more data (v3 prose) the memorising should start later, so the bigger shapes may gain more.
 
+**Form scores, runs 10–12** (`score_samples.py`, 500 poems each, same seeds; ± = spread of the 5 batches):
+
+| | shape | rhyme | tones (all pass) | tone score | repeat ≥ 3 | fair combined loss |
+|---|---|---|---|---|---|---|
+| real v2 train (400,470) | 100% | 87.5% | 76.8% | 0.961 | 3.1% | |
+| v2-40k (run 9) | 97.6 ± 1.5% | 80.8 ± 4.1% | 75.6 ± 5.0% | 0.970 | 6.4 ± 2.1% | 3.7367 |
+| **v2-60k (run 10)** | 99.0 ± 1.7% | **84.6 ± 3.6%** | **81.0 ± 1.2%** | 0.974 | 9.6 ± 1.5% | 3.7070 |
+| v2-deep12 (run 11) | 99.2 ± 1.3% | 75.2 ± 1.8% | 74.6 ± 2.9% | 0.955 | 8.4 ± 5.6% | **3.6505** |
+| v2-wide512 (run 12) | 98.6 ± 1.1% | 83.2 ± 4.4% | 77.8 ± 3.6% | 0.970 | 8.0 ± 1.4% | 3.6692 |
+
+- **Loss and form disagree:** deep has the best loss but the weakest rhyme (75% vs 83–85%); the 19M model at 60k has the best form (tones even above real poems: it follows the rules more strictly than real poets).
+- Possible reason: deep memorises more (gap 0.36) and copies the loose rhyming of 古体-like poems more often; or the deep model's samples are simply more varied. Taste (judge round 3) decides which matters.
+- Repeats are still 2–3× the real rate in every model.
+
