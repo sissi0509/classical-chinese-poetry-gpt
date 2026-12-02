@@ -21,8 +21,8 @@ Each run has a folder next to this file: `<name>/train.log` (everything printed:
 | 8 | **docmask-20k** | `--data-mode docmask` (vs. long20k) | 18.23M | 20,000 | **3.9823** (step 20,000) | **54** | 0.401 | V100, 0.086 s/step | **best layout**: ahead of long20k at every checkpoint; **fair per-poem eval 3.9075 vs 3.9337 (−0.026)**; still falling at 20k; 9/10 samples in form |
 | 9 | **v2-40k** | `--data v2 --max-iters 40000 --save-at 20000` (vs. long20k: **only the data changes**, packed) | 19.34M | 40,000 | 3.7943 (v2 val, step 39,250) | 44 | 0.18 | V100, 0.090 s/step | **best so far: fair v1 val 3.8635 (−0.070 vs long20k)**; same step 20k only −0.008, but gap 0.14 vs 0.37 → it kept learning to 40k; val still falling |
 | 10 | **v2-60k** | `--data v2 --max-iters 60000 --save-at 40000` (vs. run 9: only more steps) | 19.34M | 60,000 | **3.7697** (v2 val, step 60,000) | 43 | 0.22 | V100, 0.089 s/step | **reproduces run 9 exactly** up to 40k (same seed, constant LR); still falling at 60k (best = last); **fair v1 val 3.8330 (−0.030 vs run 9, −0.101 vs long20k)**, new 3.6105, combined 3.7070 |
-| 11 | v2-deep12 | `--n-layer 12` (vs. run 10: only depth; ≈29.9M params) | ≈29.9M | 60,000 | *running* | | | V100 | job 12305160; depth vs width at the same size |
-| 12 | v2-wide512 | `--n-embd 512 --n-head 8` (vs. run 10: only width; head size stays 64; ≈30.4M params) | ≈30.4M | 60,000 | *running* | | | V100 | job 12305161; depth vs width at the same size |
+| 11 | **v2-deep12** | `--n-layer 12` (vs. run 10: only depth) | 29.98M | 60,000 | **3.7136** (v2 val, step 59,000) | 41 | 0.36 | V100, 0.152 s/step | **best so far: fair combined 3.6505** (v1 3.7773, new 3.5534); −0.057 vs run 10; gap jumps 0.22 → 0.36 (memorising) |
+| 12 | v2-wide512 | `--n-embd 512 --n-head 8` (vs. run 10: only width; more heads, same head size 64) | 30.50M | 60,000 | 3.7276 (v2 val, step 55,750) | 42 | 0.33 | V100, 0.137 s/step | fair combined 3.6692 (v1 3.7961, new 3.5719); −0.038 vs run 10, but 0.019 behind deep |
 
 ## Loss curves (train / val)
 
@@ -212,4 +212,17 @@ Job 12300879 (second account), V100, 91 min. Identical to run 9 up to step 40,00
 
 - 20k more steps: −0.030 on every val part. Still improving at 60k, but more slowly; the train/val gap grows slowly (0.18 → 0.22).
 - Next: runs 11–12 (12 layers vs 512 wide, both ~30M, 60k steps), then a learning-rate schedule (warmup + cosine) at the best size.
+
+## Runs 11–12 · deep vs wide at the same size (12-01)
+Jobs 12305160 / 12305161 (second account), V100, `gpu` partition, 2.5 h / 2.4 h. Same data (v2), same 60k steps, same seed; only the shape changes, both ≈30M parameters.
+
+| run | shape | params | s/step | best step | gap @60k | fair v1 val | fair new-era val | **fair combined** |
+|---|---|---|---|---|---|---|---|---|
+| 10 | 6 × 384 | 19.3M | 0.089 | 60,000 | 0.22 | 3.8330 | 3.6105 | 3.7070 |
+| **11 deep** | **12 × 384** | 30.0M | 0.152 | 59,000 | 0.36 | **3.7773** | **3.5534** | **3.6505** |
+| 12 wide | 6 × 512 (8 heads) | 30.5M | 0.137 | 55,750 | 0.33 | 3.7961 | 3.5719 | 3.6692 |
+
+- **Bigger helps, deeper helps more:** deep −0.057, wide −0.038 vs run 10 (exact eval, every val poem). Deep vs wide = 0.019: one run each, so likely but not proven beyond seed variation.
+- **Trade-off:** both memorise much sooner (gap 0.22 → 0.33–0.36; wide's best was already at 55,750). Deep is also ~10% slower per step than wide (more sequential layers).
+- **Reading:** capacity was a limit, and depth (more rounds of combining) used it better than width for poems. With more data (v3 prose) the memorising should start later, so the bigger shapes may gain more.
 
