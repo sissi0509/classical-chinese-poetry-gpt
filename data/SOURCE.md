@@ -43,3 +43,12 @@ Each poem: `{"author", "title", "paragraphs": [lines], "id"}`, in **traditional*
     curl -sfLO "https://raw.githubusercontent.com/Werneror/Poetry/master/$(python3 -c 'import urllib.parse,sys;print(urllib.parse.quote(sys.argv[1]))' "$f.csv")"; done
   ```
 - Then `python -m preprocess.v2`; check the result against `data/MANIFEST.md` (rows + md5 of every file).
+
+## Data v3 candidate: classical prose (downloaded 2026-12-01, not used yet)
+- [NiuTrans/Classical-Modern](https://github.com/NiuTrans/Classical-Modern), MIT license, commit `4e746ea9`; only the `古文原文` folder (327 books, 22,612 chapter files, 72.2M characters, simplified). Re-download:
+  ```bash
+  git clone --depth 1 --filter=blob:none --sparse https://github.com/NiuTrans/Classical-Modern.git data/raw/niutrans
+  git -C data/raw/niutrans sparse-checkout set 古文原文
+  ```
+- 古文观止: already in `data/raw/chinese-poetry/蒙学/guwenguanzhi.json` (traditional; 222 essays, ~0.12M characters).
+
