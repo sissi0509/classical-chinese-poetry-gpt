@@ -1,8 +1,22 @@
-# gushici-gpt 古诗词 GPT
+# classical-chinese-poetry-gpt · 古诗词 GPT
 
-A small GPT I build from scratch that writes classical Chinese poems. It starts with **regulated verse (近体诗: 绝句 and 律诗) from the Tang and Song dynasties**, 唐诗 and 宋诗 mixed together. 宋词 may come later (one tag per 词牌).
+A small GPT I built from scratch that writes **classical Chinese poems**: regulated verse (近体诗: 绝句 and 律诗, 5 or 7 characters per line) and 藏头诗 (acrostic poems whose lines start with given characters). One Chinese character = one token.
 
-It grows out of [build-gpt](https://github.com/sissi0509/build-gpt), my code-along of Andrej Karpathy's *Let's build GPT*. I'm using the same transformer here, with one Chinese character per token instead of one English letter.
+It grows out of [build-gpt](https://github.com/sissi0509/build-gpt), my code-along of Andrej Karpathy's *Let's build GPT*: the same transformer, trained on Chinese poems instead of Shakespeare.
+
+> 萧森绿树倚云齐，酒熟山家日易西。不道好时来客少，隔墙时有鹧鸪啼。
+> *(written by the 30M model; none of its lines appears in the 500,590 real poems)*
+
+**What it is now**
+- **Data:** 500,590 poems (唐/宋 + 金/元/明/清), and in data v3 "Beyond Poems" also **55.5M characters of classical prose** (histories, philosophers, essays): broad reading before poetry, the way scholars learned (功夫在诗外).
+- **Models:** 18–30M parameters (6–12 layers), trained on a laptop (M3) and a school V100.
+- **Judged three ways, because lower loss ≠ better poems:** exact loss on held-out poems · code checks of form (rhyme in 平水韵, 平仄, repeats) · a blind LLM judge for taste (sense, coherence, imagery, feeling), with real poems mixed in as the reference.
+
+**Results so far** (full scoreboard: [checkpoints/EXPERIMENTS.md](checkpoints/EXPERIMENTS.md))
+- Form is close to real poems (data v2 models: rhyme 75–85% vs 88% for real poems; 平仄 75–81% vs 74–77%); taste is not (≈ 4.8 vs 6.9 out of 10 for random real poems).
+- More data and more depth lower the loss; taste follows only slowly. Under the 藏头诗 constraint the wider model wins.
+- The models write new lines (1–3 copied lines in ~950), they don't recall memorised ones.
+- Running now: does reading classical prose (data v3) make the poems make more sense?
 
 ## Why character-level
 - In classical Chinese, one character is usually one word.
@@ -129,7 +143,7 @@ Every model gets three kinds of check; the scoreboard at the bottom of EXPERIMEN
 ### Training on the school GPU (Northeastern Explorer)
 ```bash
 ssh explorer                                   # ~/.ssh/config: login.explorer.northeastern.edu
-git clone https://github.com/sissi0509/gushici-gpt.git && cd gushici-gpt
+git clone https://github.com/sissi0509/classical-chinese-poetry-gpt.git gushici-gpt && cd gushici-gpt   # the scripts expect ~/gushici-gpt
 bash scripts/setup_explorer.sh                 # once: Python venv with the CUDA build of torch
 # copy the prepared data from the laptop:  scp -r data/vocab.json data/split explorer:gushici-gpt/data/
 #   data v2: data/vocab_v2.json data/split_v2   data v3: + data/vocab_v3.json data/prose/prose.jsonl (check md5 against data/MANIFEST.md)
