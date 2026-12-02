@@ -260,13 +260,27 @@ Jobs 12305160 / 12305161 (second account), V100, `gpu` partition, 2.5 h / 2.4 h.
 | model | data | shape | params | fair v1 val ↓ | fair combined ↓ | rhyme ↑ | tones ↑ | repeat ≥3 ↓ | taste ↑ r1 | r2 | r3 |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | *real poems* | | | | | | *88.1 / 87.5%* | *73.6 / 76.8%* | *3.3 / 3.1%* | *6.83* | *7.37* | *7.18* |
-| long20k | v1 | 6×384 | 18.2M | 3.9337 | 3.9398 | 81.6% | 77.0% | 8.2% | 3.83 | 4.08 | 4.45 |
+| long20k | v1 | 6×384 | 18.2M | 3.9337 | 3.9398 | 81.6% | 77.0% | 8.2% | 3.83 | 4.08 | 4.45 → pooled 4.29 |
 | pad-20k | v1 | 6×384 | 18.2M | 3.9376 | — | 82.2% | 71.2% | 7.6% | | | |
 | docmask-20k | v1 | 6×384 | 18.2M | 3.9075 | 3.9159 | 78.6% | 74.4% | 11.6% | 3.91 | | |
 | v2-40k | v2 | 6×384 | 19.3M | 3.8635 | 3.7367 | 80.8% | 75.6% | 6.4% | | 4.33 | |
-| v2-60k | v2 | 6×384 | 19.3M | 3.8330 | 3.7070 | **84.6%** | **81.0%** | 9.6% | | | 4.72 |
-| **v2-deep12** | v2 | 12×384 | 30.0M | **3.7773** | **3.6505** | 75.2% | 74.6% | 8.4% | | | 4.64 |
-| v2-wide512 | v2 | 6×512 | 30.5M | 3.7961 | 3.6692 | 83.2% | 77.8% | 8.0% | | | **4.79** |
+| v2-60k | v2 | 6×384 | 19.3M | 3.8330 | 3.7070 | **84.6%** | **81.0%** | 9.6% | | | 4.72 → pooled 4.54 |
+| **v2-deep12** | v2 | 12×384 | 30.0M | **3.7773** | **3.6505** | 75.2% | 74.6% | 8.4% | | | 4.64 → pooled **4.80** |
+| v2-wide512 | v2 | 6×512 | 30.5M | 3.7961 | 3.6692 | 83.2% | 77.8% | 8.0% | | | 4.79 → pooled 4.65 |
 
-**What the three judges say together:** loss keeps improving (data, then steps, then depth); form is already at the real-poem level and doesn't follow loss; taste rose once with more data and then stayed flat. Better prediction ≠ better poems: the next gains must target taste directly (SFT on the best poems, DPO/RL with the judge, broader reading = Beyond Poems).
+**What the three judges say together:** loss keeps improving (data, then steps, then depth); form is already at the real-poem level and doesn't follow loss; taste rose with more data, and (with 100 poems per group) also follows loss slowly: deep best. Better prediction ≠ better poems: the next gains must target taste directly (SFT on the best poems, DPO/RL with the judge, broader reading = Beyond Poems).
+
+**Taste, rounds 3 + 3b pooled = 100 poems per group** (round 3b = 250 *new* poems, same 5 groups, same mix, 5 new helpers; identical design, so drift hits every group equally and pooling is fair):
+
+| group | r3 (50) | r3b (50) | sense | coherence | imagery | feeling | **pooled (100)** | nonsense |
+|---|---|---|---|---|---|---|---|---|
+| random real | 7.18 | 6.53 | 7.6 | 7.3 | 6.3 | 6.3 | **6.85 ± 0.10** | 0 |
+| long20k | 4.45 | 4.14 | 4.5 | 4.3 | 4.4 | 4.0 | **4.29 ± 0.10** | 17 |
+| v2-60k | 4.72 | 4.37 | 4.9 | 4.5 | 4.6 | 4.3 | **4.54 ± 0.11** | 13 |
+| **v2-deep12** | 4.64 | 4.95 | 5.1 | 4.8 | 4.9 | 4.5 | **4.80 ± 0.11** | 12 |
+| v2-wide512 | 4.79 | 4.50 | 5.0 | 4.5 | 4.9 | 4.4 | **4.65 ± 0.12** | 14 |
+
+- **50 poems per group was not enough:** the order of the three v2 models flipped between r3 and r3b (deep 4.64 → 4.95, 60k 4.72 → 4.37).
+- **Pooled, the picture matches the loss:** deep best (4.80), then wide (4.65), then 60k (4.54). Deep vs 19M-60k: +0.26 (≈1.7 standard errors: likely). Every v2 model beats long20k; deep by +0.51 (≈3.5 SE: real).
+- So the earlier "taste is flat" conclusion was too strong: taste does follow loss, slowly. Still far from real poems (4.8 vs 6.9).
 
