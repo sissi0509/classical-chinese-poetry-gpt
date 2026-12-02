@@ -57,3 +57,15 @@ def test_round_testset_is_shuffled_blind_and_complete():
     assert [r["model"] for r in testset] != ["modelA", "modelA", "modelB", "modelB"]   # shuffled
     assert "model" not in blind and blind.count("\n") == 4                            # sources hidden
     assert "春夏秋冬" in blind
+
+
+def test_taste_table_pairs_by_round_and_head_and_splits_tied_wins(monkeypatch):
+    import judge.acrostic_rounds as ar
+    monkeypatch.setattr(ar, "MODELS", ("m1", "m2"))
+    monkeypatch.setattr(ar, "ROUNDS", {"A": 2000})
+    rows = [{"model": m, "round": "A", "head": h, "overall": v, "sense": v}
+            for m, h, v in (("m1", "h1", 5), ("m2", "h1", 3), ("m1", "h2", 4), ("m2", "h2", 4))]
+    t = {r["model"]: r for r in ar.taste_table(rows)}
+    assert t["m1"]["wins"] == 1.5 and t["m2"]["wins"] == 0.5          # h1: m1 wins; h2: a tie, split
+    assert t["m2"]["v3_minus"] == 1.0                                 # paired: (5-3 + 4-4) / 2
+    assert t["m1"]["taste"] == 4.5 and t["m2"]["nonsense"] == 1

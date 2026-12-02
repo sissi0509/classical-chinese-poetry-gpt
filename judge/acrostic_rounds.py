@@ -6,12 +6,16 @@ Round A = seed 2000 + i (the poems of the first test), B = 3000 + i, C = 4000 + 
 Usage (from the repo root, after the poems exist in judge/acrostic/):
     .venv/bin/python -m judge.acrostic_rounds build    -> judge/acrostic_r4/{A,B,C}/{testset.jsonl, blind.txt}
     .venv/bin/python -m judge.acrostic_rounds code     -> code checks (shape, rhyme, tones, repeats) per model
+    .venv/bin/python -m judge.acrostic_rounds taste    -> LLM-judge taste per model: per round, pooled, paired, wins
 """
 import json
 import random
 import sys
 from pathlib import Path
 
+import statistics
+
+from judge.analyze import overall
 from score_samples import summarize
 
 SRC = Path("judge/acrostic")
@@ -43,8 +47,57 @@ def build_round(rows, prefix, seed=0):
     return testset, blind
 
 
+def load_judged():
+    """-> rows of the 3 round testsets, each with its judge scores and "overall" added."""
+    rows = []
+    for name in ROUNDS:
+        scores = {s["id"]: s for f in sorted((OUT / name / "scores").glob("*.jsonl")) for s in read(f)}
+        for r in read(OUT / name / "testset.jsonl"):
+            s = scores[r["id"]]
+            rows.append({**r, "round": name, "overall": overall(s), "sense": s["sense"]})
+    return rows
+
+
+def taste_table(rows):
+    """Pooled taste per model (+-1 standard error), per round, nonsense count, paired difference vs the first
+    model (same round + head), and wins: per round and head, the best model gets 1 (ties split)."""
+    out, by = [], {}
+    for r in rows:
+        by.setdefault((r["round"], r["head"]), {})[r["model"]] = r["overall"]
+    wins = {m: 0.0 for m in MODELS}
+    for scores in by.values():
+        top = max(scores.values())
+        best = [m for m, v in scores.items() if v == top]
+        for m in best:
+            wins[m] += 1 / len(best)
+    for m in MODELS:
+        xs = [r["overall"] for r in rows if r["model"] == m]
+        per_round = {n: statistics.mean(r["overall"] for r in rows if r["model"] == m and r["round"] == n) for n in ROUNDS}
+        diffs = [s[MODELS[0]] - s[m] for s in by.values()]
+        out.append({"model": m, "n": len(xs), "taste": statistics.mean(xs),
+                    "se": statistics.stdev(xs) / len(xs) ** 0.5, "rounds": per_round,
+                    "sense": statistics.mean(r["sense"] for r in rows if r["model"] == m),
+                    "nonsense": sum(r["sense"] <= 3 for r in rows if r["model"] == m), "wins": wins[m],
+                    "v3_minus": statistics.mean(diffs), "v3_minus_se": statistics.stdev(diffs) / len(diffs) ** 0.5
+                    if m != MODELS[0] else 0.0})
+    return out
+
+
 def main():
     cmd = sys.argv[1] if len(sys.argv) > 1 else "build"
+    if cmd == "taste":
+        rows = load_judged()
+        print("| model | A | B | C | sense | **taste (150)** | nonsense | wins (of 150 heads) | v3-60k minus this (paired) |")
+        print("|---|---|---|---|---|---|---|---|---|")
+        for t in taste_table(rows):
+            print(f"| {t['model']} | " + " | ".join(f"{t['rounds'][n]:.2f}" for n in ROUNDS)
+                  + f" | {t['sense']:.1f} | **{t['taste']:.2f} ± {t['se']:.2f}** | {t['nonsense']} | {t['wins']:.1f} | "
+                  + ("–" if t["model"] == MODELS[0] else f"{t['v3_minus']:+.2f} ± {t['v3_minus_se']:.2f}") + " |")
+        styles = sorted({r["style"] for r in rows})
+        print("\n| style | " + " | ".join(MODELS) + " |\n|---|" + "---|" * len(MODELS))
+        for st in styles:
+            print(f"| {st} | " + " | ".join(f"{statistics.mean(r['overall'] for r in rows if r['model'] == m and r['style'] == st):.2f}" for m in MODELS) + " |")
+        return
     for name, base in ROUNDS.items():
         rows = round_poems(base)
         if cmd == "build":
