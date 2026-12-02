@@ -51,4 +51,12 @@ Each poem: `{"author", "title", "paragraphs": [lines], "id"}`, in **traditional*
   git -C data/raw/niutrans sparse-checkout set 古文原文
   ```
 - 古文观止: already in `data/raw/chinese-poetry/蒙学/guwenguanzhi.json` (traditional; 222 essays, ~0.12M characters).
+- 诗经 + 楚辞: from the same chinese-poetry repo, added to the sparse checkout: `git -C data/raw/chinese-poetry sparse-checkout add 诗经 楚辞` (`诗经/shijing.json`, `楚辞/chuci.json`).
+- 周易 + 文选: from [殆知阁 daizhigev20](https://github.com/garychowcmu/daizhigev20) (no license stated; the texts are ancient and public domain; used for training only, not redistributed), into `data/raw/daizhige/`:
+  ```bash
+  mkdir -p data/raw/daizhige && cd data/raw/daizhige
+  for p in "易藏/易经/周易.txt" "集藏/文总集/文选昭明文选.txt"; do
+    curl -sfL -o "$(basename "$p")" "https://raw.githubusercontent.com/garychowcmu/daizhigev20/master/$(python3 -c 'import urllib.parse,sys;print(urllib.parse.quote(sys.argv[1]))' "$p")"; done
+  ```
+  ⚠️ This 文选 file has 李善's commentary mixed into the text with no markers (e.g. 出师表 is interrupted by 孟子曰：…), so it can't be used as clean text. A plain 文选 (e.g. Wikisource 《昭明文選》) is still to be found.
 
