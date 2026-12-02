@@ -35,13 +35,13 @@ Reason **before** the scores, so the judge thinks first (this helps small models
 | J007 | 9 | 8 | 8 | 7 | 8.0 | random | quiet night scene, image-led |
 | J008 | 9 | 8 | 6 | 6 | 7.3 | random | coherent, conventional 隐逸 theme |
 
-First read: both model poems score lowest, and on **sense** as she predicted. Curated vs random isn't separated yet (one good random poem, J007), and recognising a famous poem is a real risk.
+First read: both model poems score lowest, and on **sense**, as I predicted. Curated vs random isn't separated yet (one good random poem, J007), and recognising a famous poem is a real risk.
 
 ## Decisions (11-30)
-- **Sense is a hard gate** (her call): sense ≤ 3 → overall = sense.
+- **Sense is a hard gate:** sense ≤ 3 → overall = sense.
 - **No separate freshness criterion:** "fresh" is already part of imagery, and fewer criteria make a judge more consistent (especially a small one like Qwen). Repetition and copying are measured in code instead: the checker's repeat count, plus a copy check (lines that appear word-for-word in the train set).
 
-- **Fame bias, both fixes (her call):** a 5th group of 50 little-known poems by master poets (not curated; ≤3 per poet so 陆游 doesn't flood it), and a `"recognised"` flag in the judge's answer. The prompt the judge sees is `judge/PROMPT.md` (the same file Qwen will get).
+- **Fame bias, both fixes:** a 5th group of 50 little-known poems by master poets (not curated; ≤3 per poet so 陆游 doesn't flood it), and a `"recognised"` flag in the judge's answer. The prompt the judge sees is `judge/PROMPT.md` (the same file Qwen will get).
 
 ## Results: Claude as judge, 250 poems (11-30)
 5 fresh Claude helpers, 50 poems each, saw only `PROMPT.md` + their blind batch (`judge/scores_claude/`). `python -m judge.analyze judge/scores_claude`:
@@ -78,3 +78,27 @@ Same 250 blind poems, same `PROMPT.md`, greedy decoding, one poem per request. 2
 - Qwen never says it recognises a poem (0%), even 唐诗三百首 → its `recognised` flag is useless.
 - **Verdict: not good enough as the judge yet.** Next tries, cheapest first: (1) few-shot: add 3 scored examples to the prompt, incl. a nonsense line scored 2–3; (2) **pairwise** "which poem is better, A or B?" (small models compare better than they score, and DPO needs pairs anyway); (3) a bigger model (Qwen2.5-14B/32B on an A100/H200).
 - **vLLM failure, root cause:** `pip install vllm` gave vLLM 0.34 built on torch 2.14 **cu130** (CUDA 13), but the V100 nodes' NVIDIA driver is 545 (CUDA 12.3): "driver too old". Fix later: a vLLM wheel built for CUDA 12, or a node with a newer driver (check A100/H200). The transformers fallback worked fine.
+
+## Results: Qwen2.5-14B-Instruct as judge (12-01, job 12297358 on the second account, 8 min)
+Same 250 blind poems, same `PROMPT.md`, greedy decoding, 250/250 parsed (`judge/scores_qwen14b`).
+
+| source | sense | coherence | imagery | feeling | **overall** (14B) | 7B | Claude |
+|---|---|---|---|---|---|---|---|
+| curated | 7.0 | 4.3 | 5.1 | 5.6 | **5.51** | 8.50 | 8.69 |
+| master | 6.1 | 3.8 | 4.6 | 4.9 | **4.84** | 7.70 | 7.53 |
+| random | 5.5 | 3.3 | 4.1 | 4.1 | **4.25** | 7.39 | 6.83 |
+| long20k | 4.5 | 3.3 | 3.7 | 3.5 | **3.77** | 6.48 | 3.83 |
+| docmask-20k | 4.4 | 2.9 | 3.2 | 3.1 | **3.41** | 6.83 | 3.91 |
+
+| | Claude | Qwen 7B | **Qwen 14B** |
+|---|---|---|---|
+| rank agreement with Claude (Spearman, 250 poems) | 1 | 0.60 | **0.74** |
+| … inside real poems only | 1 | 0.51 | 0.43 |
+| a random real poem beats a model poem | 96% | 67% | 72% |
+| model poems hitting the sense gate (sense ≤ 3) | 36 | 0 | 2 |
+| recognises famous poems | 74% | 0% | 6% |
+
+- **Better than 7B, still not a replacement.** 14B keeps the right order of the five groups and agrees with Claude more (0.74), but it is **harsh on everything**: real poems lose 2–3 points (random real 4.25), coherence is low for all groups (3–4). So it pushes real and model poems together instead of telling them apart: a random real poem wins only 72% of the time (Claude 96%).
+- It no longer calls word salad fluent (model sense 4.4, near Claude's 4.1), but it rarely gives the very low sense scores that separate nonsense (2 gate hits vs 36).
+- **It ranks the two models the other way:** long20k 3.77 > docmask 3.41, while Claude has them tied (3.83 vs 3.91). Model-vs-model gaps this small are exactly where a weaker judge's noise decides.
+- **Verdict:** Claude stays the judge. 14B is useful as a second opinion on big differences (real vs model, data v1 vs v2), not on small ones. The 32B job is still waiting for a free node.

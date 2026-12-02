@@ -1,4 +1,4 @@
-"""藏头诗 test (her design, 12-01): every model writes a 七言绝句 for the same 50 heads, then blind judging.
+"""藏头诗 test (12-01): every model writes a 七言绝句 for the same 50 heads, then blind judging.
 
 Heads: 15 idioms, 15 wishes, 10 modern words, 10 nature/feelings. A head is only used if no real poem
 (data v2: train + val + test) starts four consecutive lines with its characters, so no model can recall one.

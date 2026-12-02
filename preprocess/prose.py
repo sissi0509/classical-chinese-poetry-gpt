@@ -1,9 +1,9 @@
 """Data v3 ("Beyond Poems", from 功夫在诗外): classical prose for broad reading, cleaned and deduplicated. Not combined with the poems here.
 
-Her pipeline (PLAN.md "Data v3"): download -> clean -> dedup -> (later) decide how to combine.
+Pipeline: download -> clean -> dedup -> (later) decide how to combine.
 Sources (see data/SOURCE.md), in priority order: the first copy of a text wins in dedup.
   诗经, 楚辞 (chinese-poetry) -> 周易 (Daizhige) -> 古文观止 (chinese-poetry 蒙学) -> NiuTrans 古文原文 (327 books)
-Left out: novels and drama (白话, her call), 3 books with almost no punctuation, Daizhige's 文选 (commentary mixed in).
+Left out: novels and drama (白话, vernacular), 3 books with almost no punctuation, Daizhige's 文选 (commentary mixed in).
 
 Output: data/prose/prose.jsonl (one document per line: source, book, title, paragraphs) + data/PROSE_REPORT.md
 Usage (from the repo root):  .venv/bin/python -m preprocess.prose

@@ -1,5 +1,7 @@
 # Experiments
 
+> **This is the full lab notebook: every run, every number.** For the analysis, read [FINDINGS.md](../FINDINGS.md); for everything in one table, jump to the [Scoreboard](#scoreboard-all-models-12-01).
+
 Every training run, in one place, so they can be compared. **One change per run** against the reference.
 Each run has a folder next to this file: `<name>/train.log` (everything printed: settings, data, params, losses, speed, samples; from run 6 on) + `log.csv` + `samples.txt` (all on GitHub) and `ckpt.pt` (best val; laptop only, too big for git); the exact settings are saved in the checkpoint (`torch.load(...)["args"]`).
 
@@ -300,7 +302,7 @@ Jobs 12305160 / 12305161 (second account), V100, `gpu` partition, 2.5 h / 2.4 h.
 - One empty poem each from deep and wide (the model ended the poem at its first character) counts as a failure (score 1).
 - **Best poems per group** (all copy-checked: no line copied): see `judge/BEST_POEMS.md`.
 
-## 藏头诗 test (her design, 12-01) · `judge/acrostic.py`
+## 藏头诗 test (12-01) · `judge/acrostic.py`
 50 heads (15 idioms, 15 wishes, 10 modern words, 10 nature/feelings), each checked: no real poem in data v2 (train + val + test) starts four consecutive lines with it. Every model writes one 七言绝句 per head with the **same seed per head** (constrained decoding: head characters and punctuation forced). 200 poems judged blind (4 fresh helpers, same rubric). Paired: each head is a small contest between the 4 models.
 
 | model | sense | **taste** | nonsense | rhyme | tones | repeat ≥3 | **wins (of 50 heads)** |

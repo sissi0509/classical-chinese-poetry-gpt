@@ -1,6 +1,6 @@
 """Data v2: v1 (Tang/Song) + 金/元/明/清 近体诗 from Werneror/Poetry. v1 stays frozen.
 
-Steps (her design, 12-01; see PLAN.md "Data v2"):
+Steps (12-01):
   1. load the new CSVs (data/raw/werneror/, see data/SOURCE.md), same simplify + clean as v1
   2. dedup the new poems against ALL of v1 (train + val + test) and each other, with the v1 rule
   3. split the new poems 80/10/10 with the same stratified split
