@@ -68,6 +68,9 @@ def parse_args():
                     help="v3 only: block windows = one prose block + whole poems per row, order alternating (v4 M1); else pure windows")
     ap.add_argument("--shared-tag", action="store_true",
                     help="v3 only: one shared marker before every poem AND prose piece (v4 M2); else <POEM>/<PROSE>")
+    ap.add_argument("--init-from", help="fine-tune: start from this checkpoint's weights (same shape + tags)")
+    ap.add_argument("--lr-decay", action="store_true", help="cosine learning rate from --lr down to 0 at --max-iters")
+    ap.add_argument("--warmup", type=int, default=0, help="steps of linear learning-rate warm-up (fine-tunes: ~200)")
     ap.add_argument("--data-mode", choices=("packed", "padded", "docmask"), default="packed",
                     help="packed = random windows over all poems joined (v1); padded = one poem per row, "
                          "<BOS> + poem + <PAD>s; docmask = packed windows, attention + positions reset at each poem")
@@ -75,6 +78,27 @@ def parse_args():
     if (args.mix or args.shared_tag) and args.data != "v3":
         ap.error("--mix and --shared-tag need --data v3")
     return args
+
+
+def lr_at(step, max_iters, base, warmup=0, decay=False):
+    """Learning rate at a step: linear warm-up over `warmup` steps, then constant or a cosine down to 0."""
+    if step < warmup:
+        return base * (step + 1) / warmup
+    if not decay:
+        return base
+    progress = (step - warmup) / max(max_iters - warmup, 1)
+    return base * 0.5 * (1 + math.cos(math.pi * progress))
+
+
+def load_init(model, cfg, special, path):
+    """Fine-tune start: copy a checkpoint's weights into model. Refuses another shape or other special tags."""
+    ckpt = torch.load(path, map_location="cpu", weights_only=False)
+    if ckpt["config"] != cfg.__dict__:
+        raise ValueError(f"--init-from {path}: model shape {ckpt['config']} != this run's {cfg.__dict__}")
+    if ckpt.get("special") != special:
+        raise ValueError(f"--init-from {path}: special tags {ckpt.get('special')} != this run's {special}")
+    model.load_state_dict(ckpt["model"])
+    return ckpt
 
 
 def get_batch(data, batch_size, block_size, device):
@@ -204,6 +228,9 @@ class Trainer:
         n_params = sum(p.numel() for p in self.model.parameters())
         self.log(f"parameters: {n_params / 1e6:.2f}M   tie_weights: {args.tie_weights}   "
               f"expected step-0 loss ln({vocab_size}) = {math.log(vocab_size):.2f}")
+        if args.init_from:                            # fine-tune: same shape, same tags, trained weights
+            init = load_init(self.model, self.cfg, self.special, args.init_from)
+            self.log(f"init from {args.init_from} (its step {init.get('step')}, val {init.get('val_loss', float('nan')):.4f})")
         self.optimizer = torch.optim.AdamW(self.model.parameters(), lr=args.lr)
 
     def log(self, message):
@@ -273,6 +300,8 @@ class Trainer:
                     self.save_checkpoint(step, losses["val"], snapshot_path(self.out, step))
             if step == args.max_iters:
                 break
+            for group in self.optimizer.param_groups:
+                group["lr"] = lr_at(step, args.max_iters, args.lr, args.warmup, args.lr_decay)
             x, y, extra = self.get_batch("train")
             _, loss = self.model(x, y, **extra)
             self.optimizer.zero_grad(set_to_none=True)

@@ -88,6 +88,8 @@ def get_aligned_batch(stream, offsets, n, block_size, device):
 def mixed_batch(poems, prose, batch_size, poem_frac, block_size, device):
     """Option A: the first round(batch_size * poem_frac) rows are poem windows, the rest prose windows."""
     n_poem = round(batch_size * poem_frac)
+    if n_poem == batch_size:                         # fine-tune on poems only (--poem-frac 1.0)
+        return get_aligned_batch(*poems, n_poem, block_size, device)
     xp, yp = get_aligned_batch(*poems, n_poem, block_size, device)
     xs, ys = get_aligned_batch(*prose, batch_size - n_poem, block_size, device)
     return torch.cat([xp, xs]), torch.cat([yp, ys])

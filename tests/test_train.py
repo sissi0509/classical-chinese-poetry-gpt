@@ -98,3 +98,64 @@ def test_save_at_takes_several_steps_and_names_each_snapshot(monkeypatch):
     args = parse_args()
     assert args.save_at == [20000, 30000] and args.data == "v2"
     assert snapshot_path(Path("checkpoints/run"), 20000) == Path("checkpoints/run/ckpt_step20000.pt")
+
+
+# ---- v4 step 2: fine-tune (start from a checkpoint, falling learning rate, poems only) ----
+
+def test_lr_warms_up_then_falls_to_zero_with_a_cosine():
+    from train import lr_at
+    lrs = [lr_at(s, max_iters=100, base=1e-4, warmup=10, decay=True) for s in range(101)]
+    assert lrs[0] == pytest.approx(1e-5) and lrs[9] == pytest.approx(1e-4)       # linear warm-up over 10 steps
+    assert all(a >= b for a, b in zip(lrs[10:], lrs[11:]))                       # then never rises
+    assert lrs[55] == pytest.approx(5e-5) and lrs[100] == pytest.approx(0.0)    # half-way = half, end = 0
+
+
+def test_lr_stays_constant_without_decay_or_warmup():
+    from train import lr_at
+    assert {lr_at(s, max_iters=100, base=3e-4, warmup=0, decay=False) for s in range(101)} == {3e-4}
+
+
+def test_init_from_loads_the_weights_of_a_checkpoint(tmp_path):
+    from model import GPT, GPTConfig
+    from train import load_init
+    cfg = GPTConfig(vocab_size=20, block_size=8, n_layer=1, n_head=2, n_embd=8)
+    torch.manual_seed(0)
+    trained = GPT(cfg)
+    torch.save({"model": trained.state_dict(), "config": cfg.__dict__, "special": {"bos": 18, "pad": 19}},
+               tmp_path / "ckpt.pt")
+    torch.manual_seed(1)
+    fresh = GPT(cfg)
+    load_init(fresh, cfg, {"bos": 18, "pad": 19}, tmp_path / "ckpt.pt")
+    assert all(torch.equal(a, b) for a, b in zip(fresh.state_dict().values(), trained.state_dict().values()))
+
+
+def test_init_from_refuses_a_checkpoint_of_another_shape_or_other_tags(tmp_path):
+    from model import GPT, GPTConfig
+    from train import load_init
+    cfg = GPTConfig(vocab_size=20, block_size=8, n_layer=1, n_head=2, n_embd=8)
+    torch.save({"model": GPT(cfg).state_dict(), "config": cfg.__dict__, "special": {"bos": 18, "pad": 19}},
+               tmp_path / "ckpt.pt")
+    wider = GPTConfig(vocab_size=20, block_size=8, n_layer=1, n_head=2, n_embd=16)
+    with pytest.raises(ValueError):
+        load_init(GPT(wider), wider, {"bos": 18, "pad": 19}, tmp_path / "ckpt.pt")
+    with pytest.raises(ValueError):
+        load_init(GPT(cfg), cfg, None, tmp_path / "ckpt.pt")
+
+
+def test_a_poem_share_of_one_gives_poem_windows_only():
+    from preprocess.v3 import mixed_batch, tagged_stream
+    from tokenizer import CharTokenizer
+    tok = CharTokenizer(list("\n，。春江花月夜风雨山水人"))
+    poem, prose = tok.vocab_size, tok.vocab_size + 1
+    x, _ = mixed_batch(tagged_stream(["春江花月夜。\n"] * 20, poem, tok), tagged_stream(["风雨山水人。"] * 20, prose, tok),
+                       batch_size=8, poem_frac=1.0, block_size=6, device="cpu")
+    assert x.shape == (8, 6) and (x[:, 0] == poem).all()
+
+
+def test_train_accepts_the_fine_tune_options(monkeypatch):
+    import sys
+    from train import parse_args
+    monkeypatch.setattr(sys, "argv", ["train.py", "--data", "v3", "--init-from", "checkpoints/x/ckpt.pt",
+                                      "--lr", "1e-4", "--lr-decay", "--warmup", "200", "--poem-frac", "1.0"])
+    a = parse_args()
+    assert a.init_from == "checkpoints/x/ckpt.pt" and a.lr_decay and a.warmup == 200 and a.poem_frac == 1.0
