@@ -34,3 +34,26 @@ def test_write_poems_uses_the_same_seed_per_head_for_every_model(tmp_path):
     assert [(r["model"], r["head"]) for r in rows] == [("a", "春夏秋冬"), ("a", "山水月花"), ("b", "春夏秋冬"), ("b", "山水月花")]
     assert rows[0]["poem"] == rows[2]["poem"] and rows[1]["poem"] == rows[3]["poem"]   # same weights + same seed
     assert rows[0]["poem"] != rows[1]["poem"]
+
+
+def test_seed_base_gives_new_poems_and_default_keeps_the_old_ones(tmp_path):
+    heads = [{"style": "x", "head": "春夏秋冬"}]
+    old, same, new = tmp_path / "old.jsonl", tmp_path / "same.jsonl", tmp_path / "new.jsonl"
+    write_poems(["a"], heads, old, load=tiny_sampler)                      # default = round A (2000 + i)
+    write_poems(["a"], heads, same, load=tiny_sampler, seed_base=2000)
+    write_poems(["a"], heads, new, load=tiny_sampler, seed_base=3000)
+    poem = lambda p: json.loads(p.read_text(encoding="utf-8"))["poem"]
+    assert poem(old) == poem(same) and poem(old) != poem(new)
+    assert json.loads(new.read_text(encoding="utf-8"))["seed"] == 3000
+
+
+def test_round_testset_is_shuffled_blind_and_complete():
+    from judge.acrostic_rounds import build_round
+    rows = [{"model": m, "style": "x", "head": h, "poem": f"诗{i}{h}", "seed": 2000}
+            for i, (m, h) in enumerate((m, h) for m in ("modelA", "modelB") for h in ("春夏秋冬", "山水月花"))]
+    testset, blind = build_round(rows, prefix="A", seed=0)
+    assert sorted(r["poem"] for r in testset) == sorted(r["poem"] for r in rows)
+    assert [r["id"] for r in testset] == ["A001", "A002", "A003", "A004"]
+    assert [r["model"] for r in testset] != ["modelA", "modelA", "modelB", "modelB"]   # shuffled
+    assert "model" not in blind and blind.count("\n") == 4                            # sources hidden
+    assert "春夏秋冬" in blind
