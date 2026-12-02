@@ -23,6 +23,7 @@ Each run has a folder next to this file: `<name>/train.log` (everything printed:
 | 10 | **v2-60k** | `--data v2 --max-iters 60000 --save-at 40000` (vs. run 9: only more steps) | 19.34M | 60,000 | **3.7697** (v2 val, step 60,000) | 43 | 0.22 | V100, 0.089 s/step | **reproduces run 9 exactly** up to 40k (same seed, constant LR); still falling at 60k (best = last); **fair v1 val 3.8330 (−0.030 vs run 9, −0.101 vs long20k)**, new 3.6105, combined 3.7070 |
 | 11 | **v2-deep12** | `--n-layer 12` (vs. run 10: only depth) | 29.98M | 60,000 | **3.7136** (v2 val, step 59,000) | 41 | 0.36 | V100, 0.152 s/step | **best so far: fair combined 3.6505** (v1 3.7773, new 3.5534); −0.057 vs run 10; gap jumps 0.22 → 0.36 (memorising) |
 | 12 | v2-wide512 | `--n-embd 512 --n-head 8` (vs. run 10: only width; more heads, same head size 64) | 30.50M | 60,000 | 3.7276 (v2 val, step 55,750) | 42 | 0.33 | V100, 0.137 s/step | fair combined 3.6692 (v1 3.7961, new 3.5719); −0.038 vs run 10, but 0.019 behind deep |
+| 13 | v3-60k | `--data v3 --max-iters 60000 --save-at 40000` (Beyond Poems: + 55.5M chars classical prose, <POEM>/<PROSE> tags, aligned packing, 50/50 poem/prose per batch; vs. run 10: only the data) | 19.34M | 60,000 | ⏳ submitted 12-01, job 12313823 (x.zhao1, V100 sxm2, partition gpu, 3 h limit) | | | V100 | pending; val = poems only, so half the batch is poems → poems seen ≈ half of run 10 |
 
 ## Loss curves (train / val)
 
