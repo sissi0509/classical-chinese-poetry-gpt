@@ -206,7 +206,7 @@ def main():
     chars = Counter()
     for d in kept:
         chars[d["book"] if d["source"] != "niutrans" else "NiuTrans (327 books − excluded)"] += sum(len(han_only(p)) for p in d["paragraphs"])
-    report = ["# Prose report (data v3, "Beyond Poems")", "",
+    report = ["# Prose report (data v3, \"Beyond Poems\")", "",
               f"- documents kept: {len(kept):,}; paragraphs dropped in cleaning: {dropped:,}; "
               f"removed as duplicates: {removed:,}; removed for quoting a val/test poem: {leaks:,}",
               f"- excluded books: {len(EXCLUDED_BOOKS)} (novels/drama + 3 unpunctuated)", "",
