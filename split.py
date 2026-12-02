@@ -14,6 +14,18 @@ from pathlib import Path
 
 SPLIT_DIR = Path("data/split")
 PARTS = ("train", "val", "test")
+# data versions (see data/MANIFEST.md): v1 = Tang/Song; v2 = v1 + 金/元/明/清 (preprocess/v2.py)
+DATA = {"v1": ("data/split", "data/vocab.json"), "v2": ("data/split_v2", "data/vocab_v2.json")}
+
+
+def data_paths(version):
+    """-> (split folder, vocab file) of a data version."""
+    return DATA[version]
+
+
+def checkpoint_data(ckpt):
+    """Which data a checkpoint was trained on; runs from before data v2 have no "data" setting = v1."""
+    return ckpt.get("args", {}).get("data", "v1")
 
 
 def stratum(poem):

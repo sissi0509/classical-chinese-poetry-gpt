@@ -14,6 +14,7 @@ import torch
 import torch.nn.functional as F
 
 from model import GPT, GPTConfig
+from split import checkpoint_data, data_paths
 from tokenizer import CharTokenizer
 
 
@@ -29,8 +30,9 @@ class Sampler:
         self.tok = tok
 
     @classmethod
-    def from_checkpoint(cls, path, vocab="data/vocab.json", device="cpu"):
+    def from_checkpoint(cls, path, vocab=None, device="cpu"):
         ckpt = torch.load(path, map_location=device, weights_only=False)
+        vocab = vocab or data_paths(checkpoint_data(ckpt))[1]      # the vocab of the data it trained on
         model = GPT(GPTConfig(**ckpt["config"]))
         model.load_state_dict(ckpt["model"])
         return cls(model, CharTokenizer.load(vocab), device, ckpt.get("special"))

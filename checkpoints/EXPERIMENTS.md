@@ -19,6 +19,10 @@ Each run has a folder next to this file: `<name>/train.log` (everything printed:
 | 6 | drop03-20k | `--dropout 0.3` (vs. long20k) | 18.23M | 20,000 | 4.0521 (step 19,250) | 58 | **0.273** | V100, 0.083 s/step | gap smaller (0.367 → 0.273), but val **worse by 0.047** (beyond the ±0.01 noise) → keep 0.2 at this length |
 | 7 | pad-20k | `--data-mode padded --batch-size 124` (vs. long20k) | 18.20M | 20,000 | 3.9303 (step 18,750) ⚠️ | 51 | 0.398 | V100, 0.085 s/step | looked best (−0.075) but the test was easier: **fair per-poem eval = 3.9376, a tie with long20k (3.9337)**; plateau ≈3.94 from ~15k; 10/10 samples in form |
 | 8 | **docmask-20k** | `--data-mode docmask` (vs. long20k) | 18.23M | 20,000 | **3.9823** (step 20,000) | **54** | 0.401 | V100, 0.086 s/step | **best layout**: ahead of long20k at every checkpoint; **fair per-poem eval 3.9075 vs 3.9337 (−0.026)**; still falling at 20k; 9/10 samples in form |
+| 9 | **v2-40k** | `--data v2 --max-iters 40000 --save-at 20000` (vs. long20k: **only the data changes**, packed) | 19.34M | 40,000 | 3.7943 (v2 val, step 39,250) | 44 | 0.18 | V100, 0.090 s/step | **best so far: fair v1 val 3.8635 (−0.070 vs long20k)**; same step 20k only −0.008, but gap 0.14 vs 0.37 → it kept learning to 40k; val still falling |
+| 10 | **v2-60k** | `--data v2 --max-iters 60000 --save-at 40000` (vs. run 9: only more steps) | 19.34M | 60,000 | **3.7697** (v2 val, step 60,000) | 43 | 0.22 | V100, 0.089 s/step | **reproduces run 9 exactly** up to 40k (same seed, constant LR); still falling at 60k (best = last); **fair v1 val 3.8330 (−0.030 vs run 9, −0.101 vs long20k)**, new 3.6105, combined 3.7070 |
+| 11 | v2-deep12 | `--n-layer 12` (vs. run 10: only depth; ≈29.9M params) | ≈29.9M | 60,000 | *running* | | | V100 | job 12305160; depth vs width at the same size |
+| 12 | v2-wide512 | `--n-embd 512 --n-head 8` (vs. run 10: only width; head size stays 64; ≈30.4M params) | ≈30.4M | 60,000 | *running* | | | V100 | job 12305161; depth vs width at the same size |
 
 ## Loss curves (train / val)
 
@@ -148,3 +152,64 @@ Each run has a folder next to this file: `<name>/train.log` (everything printed:
 - Not yet measured: run-to-run variation from a different seed. One run each, so −0.026 is likely but not proven beyond seed luck.
 
 **Takeaway after runs 7–8 + fair eval:** document masking is the better layout (−0.026, fair test); padding ties packing once all are tested the same way. Docmask = the layout to build titles (v2b) on.
+
+## Run 9 · v2-40k (12-01) · data v2, the first run on it
+`ARGS="--name v2-40k --data v2 --max-iters 40000 --save-at 20000"` · V100 · job 12296277 (second account), 63 min. Data v2 = v1 + 274,430 金/元/明/清 近体 poems (`data/MANIFEST.md`): 19.3M train characters vs ~8M.
+
+| step | train | val (v2, training-time) | gap |
+|---|---|---|---|
+| 10,000 | 3.889 | 3.981 | 0.09 |
+| 20,000 | 3.741 | 3.879 | 0.14 (long20k: 0.37) |
+| 30,000 | 3.667 | 3.835 | 0.17 |
+| 39,250 (best) | 3.616 | 3.794 | 0.18 |
+
+**Fair per-poem eval** (`evaluate.py`, Mac, every val poem scored from its first character):
+
+| checkpoint | v1 val | new-era val | combined v2 val |
+|---|---|---|---|
+| long20k (v1 data) | 3.9337 | 3.9445 (361 poems skipped: characters v1 never saw) | 3.9398 |
+| v2-40k @ step 20k | 3.9259 | 3.7099 | 3.8036 |
+| **v2-40k @ step 39,250** | **3.8635** | **3.6395** | **3.7367** |
+
+- **More data = the biggest gain so far:** −0.070 on the unchanged v1 val set (docmask gave −0.026).
+- At the same step (20k) it's only −0.008: each step now spends less than half its tokens on Tang/Song. The gain comes from the **small gap**, which let it keep improving for twice as long.
+- Val is still falling at 40k (slowly) → next: 60k steps (run 10), then an LR schedule, then 8 layers.
+- From now on the **combined v2 val** is the headline number; v1 val stays as the column for comparing with runs 1–8.
+
+**Form scores, run 9** (`score_samples.py`, 500 poems = 5 batches × 100, the same seeds as T5):
+
+| | shape | rhyme | tones (all pass) | tone score | repeat ≥ 3 |
+|---|---|---|---|---|---|
+| real v1 train (180,926) | 100% | 88.1% | 73.6% | 0.954 | 3.3% |
+| **real v2 train (400,470)** | 100% | 87.5% | 76.8% | 0.961 | 3.1% |
+| long20k (v1) | 98.8 ± 1.1% | 81.6 ± 7.1% | 77.0 ± 3.7% | 0.973 | 8.2 ± 4.0% |
+| docmask-20k (v1) | 99.6 ± 0.5% | 78.6 ± 3.0% | 74.4 ± 3.4% | 0.967 | 11.6 ± 1.1% |
+| **v2-40k** | 97.6 ± 1.5% | 80.8 ± 4.1% | 75.6 ± 5.0% | 0.970 | **6.4 ± 2.1%** |
+
+- Form is unchanged within the batch spread: tones at the real-poem level, rhyme still ~7 points below real poems.
+- Repeats are a little lower (6.4% vs 8–12%), but still 2× the real rate. The loss gain didn't show up as better form, the same lesson as docmask.
+- Samples: `checkpoints/v2-40k/t5_samples.jsonl`.
+
+**Taste, run 9** (LLM judge round 2, `judge/round2/`: 150 poems, blind, mixed in the same batches, 3 Claude helpers, same `judge/PROMPT.md`):
+
+| source | sense | coherence | imagery | feeling | **overall** | sense ≤ 3 (gated) |
+|---|---|---|---|---|---|---|
+| random real (50, new sample) | 8.2 | 7.8 | 6.7 | 6.8 | **7.37** | 0 |
+| long20k (50) | 4.3 | 4.1 | 4.2 | 3.8 | **4.08** | 14 |
+| **v2-40k** (50) | 4.7 | 4.2 | 4.6 | 3.9 | **4.33** | 10 |
+
+- v2-40k is a little ahead (+0.25 overall, fewer nonsense poems: 10 vs 14), but the standard error is ~0.15 per group, so +0.25 is **likely, not proven** (≈1.2 standard errors). Taste is still far below real poems (4.3 vs 7.4).
+- **Only compare inside one round:** the same groups scored higher this round than in round 1 (long20k 4.08 vs 3.83, random 7.37 vs 6.83). The judge drifts between rounds, which is why every round mixes a baseline and real poems into the same batches.
+
+## Run 10 · v2-60k (12-01)
+Job 12300879 (second account), V100, 91 min. Identical to run 9 up to step 40,000 (same seed + constant LR → the same losses to 4 decimals), then 20k more steps.
+
+| checkpoint | v1 val | new-era val | combined v2 val |
+|---|---|---|---|
+| long20k (v1 data) | 3.9337 | 3.9445 | 3.9398 |
+| v2-40k (run 9, best) | 3.8635 | 3.6395 | 3.7367 |
+| **v2-60k (run 10, step 60k)** | **3.8330** | **3.6105** | **3.7070** |
+
+- 20k more steps: −0.030 on every val part. Still improving at 60k, but more slowly; the train/val gap grows slowly (0.18 → 0.22).
+- Next: runs 11–12 (12 layers vs 512 wide, both ~30M, 60k steps), then a learning-rate schedule (warmup + cosine) at the best size.
+

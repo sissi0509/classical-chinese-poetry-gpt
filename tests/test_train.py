@@ -88,3 +88,13 @@ def test_doc_mask_is_causal_and_stays_inside_one_poem():
     assert m.shape == (5, 5) and m.dtype == torch.bool
     assert m[4].tolist() == [False, False, True, True, True]   # 前 sees "\n床前", not the old poem
     assert not m[0, 1]                                          # never the future
+
+
+def test_save_at_takes_several_steps_and_names_each_snapshot(monkeypatch):
+    import sys
+    from pathlib import Path
+    from train import parse_args, snapshot_path
+    monkeypatch.setattr(sys, "argv", ["train.py", "--data", "v2", "--save-at", "20000", "30000"])
+    args = parse_args()
+    assert args.save_at == [20000, 30000] and args.data == "v2"
+    assert snapshot_path(Path("checkpoints/run"), 20000) == Path("checkpoints/run/ckpt_step20000.pt")

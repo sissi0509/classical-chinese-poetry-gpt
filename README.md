@@ -19,8 +19,27 @@ It grows out of [build-gpt](https://github.com/sissi0509/build-gpt), my code-alo
 
 Details and per-task review checklists: [PLAN.md](PLAN.md).
 
-## Data
-[chinese-poetry/chinese-poetry](https://github.com/chinese-poetry/chinese-poetry) (MIT license): about 55,000 唐诗 and 260,000 宋诗 in JSON. v1 keeps only regular poems (5 or 7 characters per line, 4 or 8 lines).
+## Data sources
+All texts are classical and in the public domain; the digital collections are credited below. Raw files are not in this repo (too large): `data/SOURCE.md` has the exact download commands, and `data/MANIFEST.md` the checksums of every built file.
+
+**Poems** (the training target: 近体诗, 4 or 8 lines × 5 or 7 characters)
+| Data version | Source | License | What we use | Poems kept |
+|---|---|---|---|---|
+| v1 | [chinese-poetry/chinese-poetry](https://github.com/chinese-poetry/chinese-poetry): 全唐诗 folder (Tang + Song 诗), 唐诗三百首, 千家诗 | MIT | 唐诗 + 宋诗 | 226,160 (432 curated) |
+| v2 | [Werneror/Poetry](https://github.com/Werneror/Poetry) | MIT | 金 / 元 / 明 / 清 诗 | +274,430 (after dedup vs v1) |
+
+**Classical prose: "功夫在诗外"** (planned for data v3, not in training yet: broad reading before poetry, the way scholars learned)
+| Group | Books | Source | License |
+|---|---|---|---|
+| 蒙学 (children's primers) | 三字经, 千字文, 百家姓, 幼学琼林, 声律启蒙, 笠翁对韵 | NiuTrans, chinese-poetry | MIT |
+| 经 (classics) | 诗经, 周易, 尚书, 礼记, 左传, 公羊传, 谷梁传, 论语, 孟子, 中庸, 大学 | chinese-poetry, NiuTrans, Daizhige | MIT / see note |
+| 史 (history) | 史记, 汉书, 后汉书, 三国志, 资治通鉴, 晋书, 旧唐书, 宋史, 明史 … | NiuTrans | MIT |
+| 子 (philosophers) | 老子, 庄子, 荀子, 韩非子, 墨子, 世说新语 … | NiuTrans | MIT |
+| 集 (literature) | 楚辞, 文选, 古文观止 | chinese-poetry, Daizhige | MIT / see note |
+
+- [NiuTrans/Classical-Modern](https://github.com/NiuTrans/Classical-Modern) (MIT): 327 classical books, 72.2M characters; novels and drama (红楼梦, 三国演义 …, 16%) are left out.
+- [chinese-poetry](https://github.com/chinese-poetry/chinese-poetry) (MIT): 诗经, 楚辞, 古文观止 (and the 蒙学 primers).
+- [殆知阁 daizhigev20](https://github.com/garychowcmu/daizhigev20): 周易 and 文选. The texts are ancient (public domain); the repo states no license for its digital files, so they are only used for training here, never redistributed.
 
 ## Data pipeline (T1)
 ```bash

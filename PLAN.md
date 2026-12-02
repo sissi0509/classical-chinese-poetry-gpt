@@ -125,6 +125,36 @@ Not in v1 (keep in mind): 孤平, 三平尾, 拗救 (allowed exceptions), 邻韵
 - Samples: `checkpoints/<run>/t5_samples.jsonl` (seed + poem).
 - **Next (her plan, 11-30):** taste. LLM judge (tested first) → fine-tune on the best poems → DPO with the judge's pairs → maybe real RL later. True distillation (copying the teacher's probabilities) is not possible here: the API hides them, the vocabularies differ, and the teacher isn't better than real Tang poets.
 
+## Data v3 · classical prose (her idea "功夫在诗外", 12-01) — DRAFT plan, for her review
+**Hypothesis:** a model trained only on poems learns the rules but not meaning (like a child who memorised poems). Reading broadly in 文言文 first should improve **sense** (judge), while tags keep the poem form.
+
+**Data checked 12-01:**
+| source | characters | notes |
+|---|---|---|
+| poems v2 | ~24M (19.3M train) | unchanged |
+| [NiuTrans/Classical-Modern](https://github.com/NiuTrans/Classical-Modern) `古文原文` (MIT), 327 books | **72.2M** | already simplified (OpenCC still changes a few variant characters in 241 books → run it anyway); punctuated (quote marks were stripped to spaces); 3 books barely punctuated (三朝北盟会编, 夷坚志, 册府元龟) |
+| … histories, philosophy, essays, encyclopedias | ~61M | biggest: 清史稿 4.6M, 宋史 3.9M, 太平御览 3.8M, 明史 2.7M, 资治通鉴 2.6M |
+| … novels + drama (红楼梦, 三国演义, 聊斋志异, 牡丹亭 … 39 books) | 11.3M (16%) | 白话 / semi-classical; her call: "maybe OK" |
+| 古文观止 (local, `蒙学/guwenguanzhi.json`, traditional) | 0.12M | the famous essays (出师表, 滕王阁序, 岳阳楼记 …); NOT in NiuTrans; = "curated prose" |
+
+**Pipeline order (her call, 12-01): download → clean → dedup → THEN decide how to combine with the poems.**
+1. Download every prose source: NiuTrans 古文原文, 古文观止, 诗经, 楚辞, 周易, a plain 文选 (Daizhige's has 李善 commentary mixed in → Wikisource 《昭明文選》), later more public-domain texts from zh.wikisource (CC BY-SA; database dump) as broad reading.
+2. Clean: OpenCC → simplified; normalise punctuation (，。！？：；); strip notes/commentary; drop novels/drama; drop the 3 barely-punctuated books (三朝北盟会编, 夷坚志, 册府元龟): adding punctuation needs a trained model.
+3. Dedup across ALL prose sources, paragraph by paragraph (collections like 古文观止 and 文选 copy from 左传, 史记, 楚辞 and each other); keep the cleanest copy (诗经/楚辞/古文观止 first). Then check no poem val/test text appears inside the prose.
+4. Only then: how to combine with the poems (tags, stages, weights, curriculum: 蒙学 → 四书五经 → 史/子 → 集 → poems).
+
+**Design questions (to decide with her):**
+1. **Telling poem from prose: mode tags.** Every text starts with a tag: `<诗>…\n` or `<文>…\n`; generation starts from `<诗>`, so the model knows it's writing a poem. (Two new special tokens, like `<BOS>` in padded mode.)
+2. **Order:** (a) two stages: prose first, then poems (like a person who reads widely, then studies poetry) vs (b) one mixed run with weights (poems sampled more often). Proposal: (a) first: clearest test of the hypothesis.
+3. **Novels/drama (16%):** keep or drop? Proposal: drop in the first run (stay close to 文言文), test keeping them later.
+4. **Prose units:** a "document" = one chapter file (22,612 files); packed windows of 128 characters, the same as poems. Window 256 = a separate later experiment (one change per run).
+5. **Val/test for prose:** hold out 10% of chapters by book section, so prose val measures prose; **poem val (v1/v2) stays exactly the same** so the hypothesis is tested on the same poems.
+6. **Dedup/leak:** prose that quotes poems is fine; but check that no val/test poem appears verbatim inside the prose training text.
+7. **Model size:** with ~4× the text, the bigger shapes from runs 11/12 finally have enough data → use the winner of runs 11/12.
+
+**Eval (same as always):** fair poem val (v1/new/combined) + form checker + judge (sense especially) vs run 10 / the best of 11–12. Success = higher sense without worse form.
+**Not decided yet → no code.** Build after her review; then test-first like data v2.
+
 ## v1.5 · Learn from the best (decided 11-28)
 Pretrain on everything (form + language), then **fine-tune on the best poems** (taste). This is the same pattern big LLMs follow: pretrain on the whole web, then fine-tune on curated data. The best set alone (~500 poems ≈ 30k characters) is far too small for training from scratch, since the model would just memorize it.
 - **Curated, in the dataset already:** 唐诗三百首 (`蒙学/tangshisanbaishou.json`), 千家诗 (`蒙学/qianjiashi.json`, Tang + Song 诗 mixed, like v1). 宋词三百首 for later.
