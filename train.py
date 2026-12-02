@@ -64,10 +64,17 @@ def parse_args():
     ap.add_argument("--data", choices=("v1", "v2", "v3"), default="v1",
                     help="v2 = v1 + 金/元/明/清; v3 = v2 poems + classical prose (Beyond Poems), tagged, aligned packing")
     ap.add_argument("--poem-frac", type=float, default=0.5, help="v3: share of each batch that is poem windows")
+    ap.add_argument("--mix", action="store_true",
+                    help="v3 only: block windows = one prose block + whole poems per row, order alternating (v4 M1); else pure windows")
+    ap.add_argument("--shared-tag", action="store_true",
+                    help="v3 only: one shared marker before every poem AND prose piece (v4 M2); else <POEM>/<PROSE>")
     ap.add_argument("--data-mode", choices=("packed", "padded", "docmask"), default="packed",
                     help="packed = random windows over all poems joined (v1); padded = one poem per row, "
                          "<BOS> + poem + <PAD>s; docmask = packed windows, attention + positions reset at each poem")
-    return ap.parse_args()
+    args = ap.parse_args()
+    if (args.mix or args.shared_tag) and args.data != "v3":
+        ap.error("--mix and --shared-tag need --data v3")
+    return args
 
 
 def get_batch(data, batch_size, block_size, device):
@@ -165,9 +172,13 @@ class Trainer:
             vocab_size += 2
             vocab = set(self.tok.chars)
             self.data = {name: tagged_stream([poem_to_text(p) for p in part], poem_id, self.tok) for name, part in parts}
-            self.prose = tagged_stream([replace_rare(p, vocab) for p in prose_pieces()], prose_id, self.tok)
+            prose_tag = poem_id if args.shared_tag else prose_id      # M2: one shared marker for every text
+            self.prose = tagged_stream([replace_rare(p, vocab) for p in prose_pieces()], prose_tag, self.tok)
             sizes = (f"tokens poems train/val: {len(self.data['train'][0]):,} / {len(self.data['val'][0]):,}   "
                      f"prose: {len(self.prose[0]):,} ({len(self.prose[1]):,} pieces)   poem share per batch: {args.poem_frac}")
+            if args.mix:
+                sizes += "   MIXED: block windows (one prose block + whole poems, rows take turns)"
+            sizes += f"   shared tag: {args.shared_tag}"
         elif args.data_mode == "padded":
             # two extra ids after the real vocabulary, so every character keeps its old id
             self.special = {"bos": self.tok.vocab_size, "pad": self.tok.vocab_size + 1}
@@ -202,7 +213,11 @@ class Trainer:
         """-> x, y, extra: extra holds the model's optional inputs (attn_mask, pos) for docmask, else {}."""
         if self.args.data == "v3":
             from preprocess.v3 import get_aligned_batch, mixed_batch
-            if split == "train":                       # option A: poem and prose windows in every batch
+            if split == "train" and self.args.mix:     # v4: block windows, prose + whole poems in every row
+                from preprocess.v3 import block_batch
+                x, y = block_batch(self.data["train"], self.prose, self.args.batch_size, self.args.block_size,
+                                   self.device)
+            elif split == "train":                     # option A: poem and prose windows in every batch
                 x, y = mixed_batch(self.data["train"], self.prose, self.args.batch_size, self.args.poem_frac,
                                    self.args.block_size, self.device)
             else:                                      # val = poems only (the same poems as every earlier run)
