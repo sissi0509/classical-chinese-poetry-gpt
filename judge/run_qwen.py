@@ -1,6 +1,6 @@
 """Judge step 2: an open model (Qwen) scores the same blind poems with the same judge/PROMPT.md.
 
-Runs on an Explorer GPU (scripts/judge_qwen.sbatch). Two engines, same prompts and output:
+Runs on a cluster GPU (scripts/judge_qwen.sbatch). Two engines, same prompts and output:
   vllm - the fast serving engine (default)
   hf   - plain Hugging Face transformers (fallback if vLLM can't run on the GPU)
 Greedy decoding (temperature 0), so a rerun gives the same scores. One poem per request.

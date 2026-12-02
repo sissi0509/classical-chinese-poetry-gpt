@@ -61,7 +61,9 @@ def parse_args():
     ap.add_argument("--require-cuda", action="store_true", help="stop if no NVIDIA GPU (cluster runs)")
     ap.add_argument("--save-at", type=int, nargs="*", default=[],
                     help="also keep the checkpoint at these steps (e.g. 20000), even if it isn't the best")
-    ap.add_argument("--data", choices=("v1", "v2"), default="v1", help="v2 = v1 + 金/元/明/清 (data/MANIFEST.md)")
+    ap.add_argument("--data", choices=("v1", "v2", "v3"), default="v1",
+                    help="v2 = v1 + 金/元/明/清; v3 = v2 poems + classical prose (Beyond Poems), tagged, aligned packing")
+    ap.add_argument("--poem-frac", type=float, default=0.5, help="v3: share of each batch that is poem windows")
     ap.add_argument("--data-mode", choices=("packed", "padded", "docmask"), default="packed",
                     help="packed = random windows over all poems joined (v1); padded = one poem per row, "
                          "<BOS> + poem + <PAD>s; docmask = packed windows, attention + positions reset at each poem")
@@ -153,7 +155,20 @@ class Trainer:
         self.newline = self.tok.stoi["\n"]
         vocab_size, block_size, self.special = self.tok.vocab_size, args.block_size, None
         parts = (("train", train_poems), ("val", val_poems))
-        if args.data_mode == "padded":
+        if args.data == "v3":
+            # Beyond Poems: <POEM> and <PROSE> are two new ids after the vocabulary; every window starts at a tag.
+            # special["bos"] = <POEM>: sampling and the fair eval start from it; "pad" = <PROSE>: never generated.
+            from preprocess.v3 import prose_pieces, replace_rare, tagged_stream
+            assert args.data_mode == "packed", "v3 uses its own aligned packing"
+            poem_id, prose_id = self.tok.vocab_size, self.tok.vocab_size + 1
+            self.special = {"bos": poem_id, "pad": prose_id, "poem": poem_id, "prose": prose_id}
+            vocab_size += 2
+            vocab = set(self.tok.chars)
+            self.data = {name: tagged_stream([poem_to_text(p) for p in part], poem_id, self.tok) for name, part in parts}
+            self.prose = tagged_stream([replace_rare(p, vocab) for p in prose_pieces()], prose_id, self.tok)
+            sizes = (f"tokens poems train/val: {len(self.data['train'][0]):,} / {len(self.data['val'][0]):,}   "
+                     f"prose: {len(self.prose[0]):,} ({len(self.prose[1]):,} pieces)   poem share per batch: {args.poem_frac}")
+        elif args.data_mode == "padded":
             # two extra ids after the real vocabulary, so every character keeps its old id
             self.special = {"bos": self.tok.vocab_size, "pad": self.tok.vocab_size + 1}
             vocab_size += 2
@@ -185,6 +200,14 @@ class Trainer:
 
     def get_batch(self, split):
         """-> x, y, extra: extra holds the model's optional inputs (attn_mask, pos) for docmask, else {}."""
+        if self.args.data == "v3":
+            from preprocess.v3 import get_aligned_batch, mixed_batch
+            if split == "train":                       # option A: poem and prose windows in every batch
+                x, y = mixed_batch(self.data["train"], self.prose, self.args.batch_size, self.args.poem_frac,
+                                   self.args.block_size, self.device)
+            else:                                      # val = poems only (the same poems as every earlier run)
+                x, y = get_aligned_batch(*self.data[split], self.args.batch_size, self.args.block_size, self.device)
+            return x, y, {}
         if self.args.data_mode == "padded":
             x, y = get_padded_batch(self.data[split], self.args.batch_size, self.special["pad"], self.device)
             return x, y, {}

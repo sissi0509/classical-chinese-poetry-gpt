@@ -125,7 +125,7 @@ Not in v1 (keep in mind): 孤平, 三平尾, 拗救 (allowed exceptions), 邻韵
 - Samples: `checkpoints/<run>/t5_samples.jsonl` (seed + poem).
 - **Next (her plan, 11-30):** taste. LLM judge (tested first) → fine-tune on the best poems → DPO with the judge's pairs → maybe real RL later. True distillation (copying the teacher's probabilities) is not possible here: the API hides them, the vocabularies differ, and the teacher isn't better than real Tang poets.
 
-## Data v3 · classical prose (her idea "功夫在诗外", 12-01) — DRAFT plan, for her review
+## Data v3 "Beyond Poems" · classical prose (her idea "功夫在诗外", 12-01; name chosen 12-01)
 **Hypothesis:** a model trained only on poems learns the rules but not meaning (like a child who memorised poems). Reading broadly in 文言文 first should improve **sense** (judge), while tags keep the poem form.
 
 **Data checked 12-01:**
@@ -137,11 +137,35 @@ Not in v1 (keep in mind): 孤平, 三平尾, 拗救 (allowed exceptions), 邻韵
 | … novels + drama (红楼梦, 三国演义, 聊斋志异, 牡丹亭 … 39 books) | 11.3M (16%) | 白话 / semi-classical; her call: "maybe OK" |
 | 古文观止 (local, `蒙学/guwenguanzhi.json`, traditional) | 0.12M | the famous essays (出师表, 滕王阁序, 岳阳楼记 …); NOT in NiuTrans; = "curated prose" |
 
+**Status 12-01:** steps 1–3 done (`preprocess/prose.py`, `data/PROSE_REPORT.md`): 55.5M clean characters (NiuTrans 55.0M, 文选 0.39M from Wikisource, 古文观止, 诗经, 楚辞, 周易); 17,294 duplicate paragraphs and 1,197 paragraphs quoting a val/test poem removed. Her calls: keep ALL categories (medicine, fortune-telling too: broad reading); poem val/test unchanged, prose only in training.
+
+**Status at the end of 12-01 (hand-over):** built and tested (128 tests), NOT run yet: `preprocess/v3.py` + `train.py --data v3 --poem-frac 0.5` (tags <POEM>/<PROSE> as new ids; aligned packing: windows start at tag positions; long paragraphs cut at sentence ends into ≤120-char pieces that stay adjacent in the stream; "\n" only at a poem's or paragraph's real end; vocab v3 = v2 + 、：；？！ + unknown □ for rare characters (0.10% of prose) → 11,266, so model size ≈ v2). Her decisions: option A first (50/50 mix inside each batch), **normal shape 6×384** (deep vs wide too close to pick), window 128 (bigger = later experiment), poem split = data v2 unchanged.
+**Next session, in order:** (1) 2-step smoke run on the Mac (`--data v3 --max-iters 2`), check `sample.py` and `--head` start from <POEM> and never write tags; (2) copy `data/prose/prose.jsonl` + `data/vocab_v3.json` to the second account, submit `--name v3-60k --data v3 --max-iters 60000 --save-at 40000` on a V100; (3) compare with run 10 (v2-60k): fair eval, form (500), judge round with v2-60k + long20k anchor + real poems (150 each), 藏头诗 test (same 50 heads).
+
+**Status 12-01 (late):** smoke run on the Mac OK (loss 9.36 → 8.64 in 2 steps); it found one bug, fixed test-first: free `poem()` used `GPT.generate`, which could write the invisible <POEM>/<PROSE> tags (2 of 4,000 tokens) → now samples through `next_id` with the tags banned; `--head` was already safe. Data copied to the second account (md5 match). **v3-60k submitted: job 12313823** (partition gpu, 3 h limit, since v2-60k took 89 min and v3 adds ~5 min of prose encoding: too close to gpu-short's 2 h). Caveat for the comparison: half of each batch is prose, so v3-60k sees about half as many poem windows as v2-60k. Qwen judge jobs 12297358/9 still pending.
+
+**Her prediction before the result (12-01, written down before seeing it):** more data, even if not directly related, is still better, but not sure. Her worry: 60k steps may not be enough for 4.4× the text. Round 4 prep done: `judge/round4/pool_v2-40k.jsonl` (150 of v2-40k's 500 T5 poems, seed 4; v2-40k ≈ 15 poem passes, close to v3-60k's ≈ 12.5, so it is the second reference) and `judge/acrostic/poems_v2-40k.jsonl` (same 50 heads, same seeds; seeds checked: re-running v2-60k reproduces its saved poems exactly).
+
+**Evaluation plan after v3-60k finishes (her call, 12-01 night): loss is not the single standard → one comparison table with code checks + LLM judge.**
+- Models: v3-60k vs v2-60k (same compute) vs v2-40k (≈ same poem passes); long20k = anchor; real poems in the free-poem rounds.
+- Code checks: fair eval (v1/new/combined), form on 500 poems (rhyme, tones, repeat ≥3), copied lines.
+- LLM judge, free poems: 150 per model (v2-40k pool ready in `judge/round4/`), fresh blind sub-agents.
+- LLM judge, 藏头诗: **3 blind rounds**, same 50 heads (`judge/acrostic/heads.json`), new seeds per round: A = 2000+i (existing poems), B = 3000+i, C = 4000+i; 4 models × 50 per round, fresh helpers each round; pooled 150 per model, paired by head + seed. Rounds D/E only if two models end within ~1 error bar.
+- Then ONE table (loss · form · taste free · taste 藏头诗 · nonsense · copies). Only after that, decide with her: deeper / wider model, more steps (later talk, based on the result).
+
 **Pipeline order (her call, 12-01): download → clean → dedup → THEN decide how to combine with the poems.**
 1. Download every prose source: NiuTrans 古文原文, 古文观止, 诗经, 楚辞, 周易, a plain 文选 (Daizhige's has 李善 commentary mixed in → Wikisource 《昭明文選》), later more public-domain texts from zh.wikisource (CC BY-SA; database dump) as broad reading.
 2. Clean: OpenCC → simplified; normalise punctuation (，。！？：；); strip notes/commentary; drop novels/drama; drop the 3 barely-punctuated books (三朝北盟会编, 夷坚志, 册府元龟): adding punctuation needs a trained model.
 3. Dedup across ALL prose sources, paragraph by paragraph (collections like 古文观止 and 文选 copy from 左传, 史记, 楚辞 and each other); keep the cleanest copy (诗经/楚辞/古文观止 first). Then check no poem val/test text appears inside the prose.
 4. Only then: how to combine with the poems (tags, stages, weights, curriculum: 蒙学 → 四书五经 → 史/子 → 集 → poems).
+
+**Training design (her calls, 12-01) — for review before building:**
+- **Tags:** `<诗>` before every poem, `<文>` before every prose paragraph (two new special tokens; generation starts from `<诗>`).
+- **Poem split unchanged:** data v2 train/val/test as they are; prose goes into training (optional: ~1% prose held out only to watch prose learning, not used for comparisons).
+- **Every window starts with a tag ("aligned packing", no padding):** two token streams (poems, prose); record the position of every tag; a window starts at a randomly chosen tag position and runs 128 characters (continuing into the next poem/paragraph). Her concern answered: padding wastes ~29% compute and cuts prose into disconnected 65-character pieces; aligned packing keeps full windows and cross-sentence context.
+- **Mixing, options to compare:** A · mix inside each batch (e.g. 32 poem + 32 prose windows; `--poem-frac 0.5`) = first run; D · two stages (prose first, then poems: the scholar's curriculum) = second run. B (alternating batches) and C (one shuffled stream) are probably not worth a run each.
+- **Model:** the best shape so far (deep 12×384, or wide: wide won the 藏头诗 test, deep the loss; decide before the run). Compare with the same shape trained on poems only (run 11 or 12), same steps.
+- **Eval:** fair poem val (start token `<诗>`), form checker (500 poems), judge (150 poems, blind, mixed with the poems-only model), 藏头诗 test (same 50 heads).
 
 **Design questions (to decide with her):**
 1. **Telling poem from prose: mode tags.** Every text starts with a tag: `<诗>…\n` or `<文>…\n`; generation starts from `<诗>`, so the model knows it's writing a poem. (Two new special tokens, like `<BOS>` in padded mode.)

@@ -20,3 +20,5 @@ checkpoints/*/*
 !checkpoints/*/train.log
 data/split_v2/
 data/vocab_v2.json
+data/prose/
+data/vocab_v3.json

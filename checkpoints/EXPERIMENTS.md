@@ -21,8 +21,9 @@ Each run has a folder next to this file: `<name>/train.log` (everything printed:
 | 8 | **docmask-20k** | `--data-mode docmask` (vs. long20k) | 18.23M | 20,000 | **3.9823** (step 20,000) | **54** | 0.401 | V100, 0.086 s/step | **best layout**: ahead of long20k at every checkpoint; **fair per-poem eval 3.9075 vs 3.9337 (−0.026)**; still falling at 20k; 9/10 samples in form |
 | 9 | **v2-40k** | `--data v2 --max-iters 40000 --save-at 20000` (vs. long20k: **only the data changes**, packed) | 19.34M | 40,000 | 3.7943 (v2 val, step 39,250) | 44 | 0.18 | V100, 0.090 s/step | **best so far: fair v1 val 3.8635 (−0.070 vs long20k)**; same step 20k only −0.008, but gap 0.14 vs 0.37 → it kept learning to 40k; val still falling |
 | 10 | **v2-60k** | `--data v2 --max-iters 60000 --save-at 40000` (vs. run 9: only more steps) | 19.34M | 60,000 | **3.7697** (v2 val, step 60,000) | 43 | 0.22 | V100, 0.089 s/step | **reproduces run 9 exactly** up to 40k (same seed, constant LR); still falling at 60k (best = last); **fair v1 val 3.8330 (−0.030 vs run 9, −0.101 vs long20k)**, new 3.6105, combined 3.7070 |
-| 11 | v2-deep12 | `--n-layer 12` (vs. run 10: only depth; ≈29.9M params) | ≈29.9M | 60,000 | *running* | | | V100 | job 12305160; depth vs width at the same size |
-| 12 | v2-wide512 | `--n-embd 512 --n-head 8` (vs. run 10: only width; head size stays 64; ≈30.4M params) | ≈30.4M | 60,000 | *running* | | | V100 | job 12305161; depth vs width at the same size |
+| 11 | **v2-deep12** | `--n-layer 12` (vs. run 10: only depth) | 29.98M | 60,000 | **3.7136** (v2 val, step 59,000) | 41 | 0.36 | V100, 0.152 s/step | **best so far: fair combined 3.6505** (v1 3.7773, new 3.5534); −0.057 vs run 10; gap jumps 0.22 → 0.36 (memorising) |
+| 12 | v2-wide512 | `--n-embd 512 --n-head 8` (vs. run 10: only width; more heads, same head size 64) | 30.50M | 60,000 | 3.7276 (v2 val, step 55,750) | 42 | 0.33 | V100, 0.137 s/step | fair combined 3.6692 (v1 3.7961, new 3.5719); −0.038 vs run 10, but 0.019 behind deep |
+| 13 | v3-60k | `--data v3 --max-iters 60000 --save-at 40000` (Beyond Poems: + 55.5M chars classical prose, <POEM>/<PROSE> tags, aligned packing, 50/50 poem/prose per batch; vs. run 10: only the data) | 19.34M | 60,000 | ⏳ submitted 12-01, job 12313823 (second account, V100, 3 h limit) | | | V100 | pending; val = poems only, so half the batch is poems → poems seen ≈ half of run 10 |
 
 ## Loss curves (train / val)
 
@@ -212,4 +213,115 @@ Job 12300879 (second account), V100, 91 min. Identical to run 9 up to step 40,00
 
 - 20k more steps: −0.030 on every val part. Still improving at 60k, but more slowly; the train/val gap grows slowly (0.18 → 0.22).
 - Next: runs 11–12 (12 layers vs 512 wide, both ~30M, 60k steps), then a learning-rate schedule (warmup + cosine) at the best size.
+
+## Runs 11–12 · deep vs wide at the same size (12-01)
+Jobs 12305160 / 12305161 (second account), V100, `gpu` partition, 2.5 h / 2.4 h. Same data (v2), same 60k steps, same seed; only the shape changes, both ≈30M parameters.
+
+| run | shape | params | s/step | best step | gap @60k | fair v1 val | fair new-era val | **fair combined** |
+|---|---|---|---|---|---|---|---|---|
+| 10 | 6 × 384 | 19.3M | 0.089 | 60,000 | 0.22 | 3.8330 | 3.6105 | 3.7070 |
+| **11 deep** | **12 × 384** | 30.0M | 0.152 | 59,000 | 0.36 | **3.7773** | **3.5534** | **3.6505** |
+| 12 wide | 6 × 512 (8 heads) | 30.5M | 0.137 | 55,750 | 0.33 | 3.7961 | 3.5719 | 3.6692 |
+
+- **Bigger helps, deeper helps more:** deep −0.057, wide −0.038 vs run 10 (exact eval, every val poem). Deep vs wide = 0.019: one run each, so likely but not proven beyond seed variation.
+- **Trade-off:** both memorise much sooner (gap 0.22 → 0.33–0.36; wide's best was already at 55,750). Deep is also ~10% slower per step than wide (more sequential layers).
+- **Reading:** capacity was a limit, and depth (more rounds of combining) used it better than width for poems. With more data (v3 prose) the memorising should start later, so the bigger shapes may gain more.
+
+**Form scores, runs 10–12** (`score_samples.py`, 500 poems each, same seeds; ± = spread of the 5 batches):
+
+| | shape | rhyme | tones (all pass) | tone score | repeat ≥ 3 | fair combined loss |
+|---|---|---|---|---|---|---|
+| real v2 train (400,470) | 100% | 87.5% | 76.8% | 0.961 | 3.1% | |
+| v2-40k (run 9) | 97.6 ± 1.5% | 80.8 ± 4.1% | 75.6 ± 5.0% | 0.970 | 6.4 ± 2.1% | 3.7367 |
+| **v2-60k (run 10)** | 99.0 ± 1.7% | **84.6 ± 3.6%** | **81.0 ± 1.2%** | 0.974 | 9.6 ± 1.5% | 3.7070 |
+| v2-deep12 (run 11) | 99.2 ± 1.3% | 75.2 ± 1.8% | 74.6 ± 2.9% | 0.955 | 8.4 ± 5.6% | **3.6505** |
+| v2-wide512 (run 12) | 98.6 ± 1.1% | 83.2 ± 4.4% | 77.8 ± 3.6% | 0.970 | 8.0 ± 1.4% | 3.6692 |
+
+- **Loss and form disagree:** deep has the best loss but the weakest rhyme (75% vs 83–85%); the 19M model at 60k has the best form (tones even above real poems: it follows the rules more strictly than real poets).
+- Possible reason: deep memorises more (gap 0.36) and copies the loose rhyming of 古体-like poems more often; or the deep model's samples are simply more varied. Taste (judge round 3) decides which matters.
+- Repeats are still 2–3× the real rate in every model.
+
+**Taste, judge round 3** (`judge/round3/`: 250 poems = 50 per group, blind, shuffled, 5 Claude helpers, same `judge/PROMPT.md`; ± = standard error):
+
+| group | sense | coherence | imagery | feeling | **overall** | nonsense (sense ≤ 3) |
+|---|---|---|---|---|---|---|
+| random real | 8.0 | 7.6 | 6.5 | 6.6 | **7.18 ± 0.11** | 0 |
+| long20k (anchor) | 4.7 | 4.6 | 4.5 | 4.2 | **4.45 ± 0.15** | 8 |
+| v2-60k | 5.1 | 4.7 | 4.7 | 4.4 | **4.72 ± 0.13** | **2** |
+| v2-deep12 | 4.8 | 4.7 | 4.8 | 4.3 | **4.64 ± 0.16** | 10 |
+| v2-wide512 | 5.1 | 4.7 | 5.0 | 4.5 | **4.79 ± 0.18** | 6 |
+
+- **v2 data helps taste a little** (all three v2 models +0.2 to +0.3 over long20k, ~1.5–2 standard errors).
+- **Between the three v2 models: a tie on taste** (4.64–4.79, inside each other's error bars). Deep's better loss does not show up as better poems; the 19M model writes the fewest nonsense poems (2 of 50).
+- Taste is still far below real poems (≈4.7 vs 7.2).
+
+## Scoreboard (all models, 12-01)
+↓ = lower is better, ↑ = higher is better. Taste: compare only inside one round (the judge drifts between rounds; long20k is the anchor in every round).
+
+| model | data | shape | params | fair v1 val ↓ | fair combined ↓ | rhyme ↑ | tones ↑ | repeat ≥3 ↓ | taste ↑ r1 | r2 | r3 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| *real poems* | | | | | | *88.1 / 87.5%* | *73.6 / 76.8%* | *3.3 / 3.1%* | *6.83* | *7.37* | *7.18* |
+| long20k | v1 | 6×384 | 18.2M | 3.9337 | 3.9398 | 81.6% | 77.0% | 8.2% | 3.83 | 4.08 | 4.45 → pooled 4.29 |
+| pad-20k | v1 | 6×384 | 18.2M | 3.9376 | — | 82.2% | 71.2% | 7.6% | | | |
+| docmask-20k | v1 | 6×384 | 18.2M | 3.9075 | 3.9159 | 78.6% | 74.4% | 11.6% | 3.91 | | |
+| v2-40k | v2 | 6×384 | 19.3M | 3.8635 | 3.7367 | 80.8% | 75.6% | 6.4% | | 4.33 | |
+| v2-60k | v2 | 6×384 | 19.3M | 3.8330 | 3.7070 | **84.6%** | **81.0%** | 9.6% | | | 4.72 → pooled 4.54 |
+| **v2-deep12** | v2 | 12×384 | 30.0M | **3.7773** | **3.6505** | 75.2% | 74.6% | 8.4% | | | 4.64 → pooled **4.80** |
+| v2-wide512 | v2 | 6×512 | 30.5M | 3.7961 | 3.6692 | 83.2% | 77.8% | 8.0% | | | 4.79 → pooled 4.65 |
+
+**What the three judges say together:** loss keeps improving (data, then steps, then depth); form is already at the real-poem level and doesn't follow loss; taste rose with more data, and (with 100 poems per group) also follows loss slowly: deep best. Better prediction ≠ better poems: the next gains must target taste directly (SFT on the best poems, DPO/RL with the judge, broader reading = Beyond Poems).
+
+**Taste, rounds 3 + 3b pooled = 100 poems per group** (round 3b = 250 *new* poems, same 5 groups, same mix, 5 new helpers; identical design, so drift hits every group equally and pooling is fair):
+
+| group | r3 (50) | r3b (50) | sense | coherence | imagery | feeling | **pooled (100)** | nonsense |
+|---|---|---|---|---|---|---|---|---|
+| random real | 7.18 | 6.53 | 7.6 | 7.3 | 6.3 | 6.3 | **6.85 ± 0.10** | 0 |
+| long20k | 4.45 | 4.14 | 4.5 | 4.3 | 4.4 | 4.0 | **4.29 ± 0.10** | 17 |
+| v2-60k | 4.72 | 4.37 | 4.9 | 4.5 | 4.6 | 4.3 | **4.54 ± 0.11** | 13 |
+| **v2-deep12** | 4.64 | 4.95 | 5.1 | 4.8 | 4.9 | 4.5 | **4.80 ± 0.11** | 12 |
+| v2-wide512 | 4.79 | 4.50 | 5.0 | 4.5 | 4.9 | 4.4 | **4.65 ± 0.12** | 14 |
+
+- **50 poems per group was not enough:** the order of the three v2 models flipped between r3 and r3b (deep 4.64 → 4.95, 60k 4.72 → 4.37).
+- **Pooled, the picture matches the loss:** deep best (4.80), then wide (4.65), then 60k (4.54). Deep vs 19M-60k: +0.26 (≈1.7 standard errors: likely). Every v2 model beats long20k; deep by +0.51 (≈3.5 SE: real).
+- So the earlier "taste is flat" conclusion was too strong: taste does follow loss, slowly. Still far from real poems (4.8 vs 6.9).
+
+**Taste, rounds 3 + 3b + 3c pooled = 150 poems per group** (3c = 250 more new poems, same design). * = code checks on exactly these judged poems; "copied lines" = lines that appear word for word in any of the 500,590 real poems (data v2 train + val + test).
+
+| group | r3 | r3b | r3c | sense | coherence | imagery | feeling | **taste (150)** | nonsense | rhyme* | tones* | repeat ≥3* | copied lines* |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| random real | 7.18 | 6.53 | 6.87 | 7.7 | 7.3 | 6.2 | 6.3 | **6.86 ± 0.08** | 0 | 84% | 65% | 2% | (real) |
+| long20k | 4.45 | 4.14 | 4.14 | 4.5 | 4.2 | 4.4 | 4.0 | **4.24 ± 0.08** | 29 | 83% | 75% | 5% | 1 / 946 |
+| v2-60k | 4.72 | 4.37 | 4.78 | 4.9 | 4.5 | 4.7 | 4.4 | **4.62 ± 0.09** | 16 | 89% | 82% | 8% | 3 / 924 |
+| **v2-deep12** | 4.64 | 4.95 | 4.75 | 5.1 | 4.7 | 5.0 | 4.4 | **4.78 ± 0.09** | 18 | 77% | 78% | 7% | 3 / 1,002 |
+| v2-wide512 | 4.79 | 4.50 | 4.88 | 5.0 | 4.6 | 4.9 | 4.4 | **4.73 ± 0.10** | 20 | 83% | 78% | 7% | 3 / 940 |
+
+- **Final taste picture:** every v2 model clearly beats long20k (+0.4 to +0.5, ≈4 standard errors). Deep (4.78) and wide (4.73) tie; both are a little above the 19M model (4.62, ≈1.2 SE: likely, not proven). Round-to-round swings of ±0.3 show why one round of 50 was not enough.
+- **No memorising:** only 1–3 of ~950 generated lines per model appear word for word in any real poem. The models write new lines.
+- One empty poem each from deep and wide (the model ended the poem at its first character) counts as a failure (score 1).
+- **Best poems per group** (all copy-checked: no line copied): see `judge/BEST_POEMS.md`.
+
+## 藏头诗 test (her design, 12-01) · `judge/acrostic.py`
+50 heads (15 idioms, 15 wishes, 10 modern words, 10 nature/feelings), each checked: no real poem in data v2 (train + val + test) starts four consecutive lines with it. Every model writes one 七言绝句 per head with the **same seed per head** (constrained decoding: head characters and punctuation forced). 200 poems judged blind (4 fresh helpers, same rubric). Paired: each head is a small contest between the 4 models.
+
+| model | sense | **taste** | nonsense | rhyme | tones | repeat ≥3 | **wins (of 50 heads)** |
+|---|---|---|---|---|---|---|---|
+| long20k | 4.4 | 4.07 ± 0.15 | 12 | 98% | 90% | 2% | 7.1 |
+| v2-60k | 4.7 | 4.43 ± 0.14 | 6 | 86% | 90% | 6% | 12.4 |
+| v2-deep12 | 4.7 | 4.35 ± 0.16 | 7 | 90% | 82% | 2% | 10.6 |
+| **v2-wide512** | 4.9 | **4.60 ± 0.18** | 9 | 90% | 84% | 4% | **19.9** |
+
+Paired differences (same head, same seed): deep − long20k +0.28 ± 0.19; deep − 60k −0.09 ± 0.16; **deep − wide −0.25 ± 0.15**.
+
+| style | long20k | v2-60k | v2-deep12 | v2-wide512 |
+|---|---|---|---|---|
+| idioms (15) | 4.28 | 4.60 | 4.55 | **5.03** |
+| wishes (15) | 3.70 | 3.88 | 3.87 | 3.85 |
+| modern (10) | 3.67 | **4.40** | 4.05 | 3.92 |
+| nature/feelings (10) | 4.67 | 5.05 | 5.08 | **5.75** |
+
+- **Under a constraint, wide wins** (best taste, 20 of 50 head wins; ≈1.7 standard errors ahead of deep: likely). In free poems deep and wide tied. So width may help when the model has to fit given characters (more information per position), depth when it writes freely: a hypothesis, one run each.
+- **All v2 models beat long20k** again.
+- **Wishes and modern words are hardest** (≈3.7–4.4): greeting characters (如意, 健康) and modern words (人工智能) are rare in poems, so the model writes around them with forced, weak lines. Nature/feelings heads are easiest (up to 5.75).
+- **Same seed → similar poems across models** (e.g. 机器学习: 60k, deep and wide all start "机心真…澜…"): the models learned similar distributions, which makes this a good paired test.
+- Best acrostic (wide, 7.5): 春梦醒时渔唱尽，江云漠漠草茫茫。花残汉苑莺声老，月照秦台雁影长。 (春江花月)
 

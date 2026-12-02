@@ -1,0 +1,50 @@
+{"id": "T051", "reason": "Lament theme holds, but 伤心 repeats and 不须离局 / 饮血云蒸留上国 are forced or unclear.", "recognised": false, "sense": 5, "coherence": 5, "imagery": 5, "feeling": 6}
+{"id": "T052", "reason": "Desolate shrine scene is readable, but the last line 老夫不裹白衣郎 doesn't connect clearly.", "recognised": false, "sense": 6, "coherence": 5, "imagery": 6, "feeling": 5}
+{"id": "T053", "reason": "Autumn reeds image works, but 碧沉檀 and 雁未干 don't parse, and 醒人间 is forced.", "recognised": false, "sense": 5, "coherence": 5, "imagery": 6, "feeling": 5}
+{"id": "T054", "reason": "Landscape words are piled up with little grammar, and 摆手行身 is not classical usage.", "recognised": false, "sense": 3, "coherence": 4, "imagery": 5, "feeling": 4}
+{"id": "T055", "reason": "A garden scene, but 花 repeats, and 暗烟气冉连天徼 and 老树声哀尽日霜 are garbled.", "recognised": false, "sense": 5, "coherence": 5, "imagery": 6, "feeling": 4}
+{"id": "T056", "reason": "五十年能过百五 and 寸毛间 make no sense; the poem has no clear point.", "recognised": false, "sense": 3, "coherence": 3, "imagery": 3, "feeling": 3}
+{"id": "T057", "reason": "A generic reflection on fortune; 太白王 is odd and there are almost no images.", "recognised": false, "sense": 5, "coherence": 5, "imagery": 2, "feeling": 4}
+{"id": "T058", "reason": "Several made-up phrases (四十古兴亲, 欠举身, 商一曲) and the couplets drift.", "recognised": false, "sense": 4, "coherence": 3, "imagery": 4, "feeling": 4}
+{"id": "T059", "reason": "A consistent Taoist-talisman theme that builds to a clear martial wish; 书 repeats at the rhyme.", "recognised": false, "sense": 8, "coherence": 8, "imagery": 7, "feeling": 6}
+{"id": "T060", "reason": "Starts as a hill-path scene, but 云外乐 / 树间书 are forced, and 请桐庐 at the end jumps.", "recognised": false, "sense": 5, "coherence": 4, "imagery": 6, "feeling": 4}
+{"id": "T061", "reason": "The building descriptions half work, but 空 repeats and the ending is generic.", "recognised": false, "sense": 6, "coherence": 5, "imagery": 6, "feeling": 5}
+{"id": "T062", "reason": "A loyal-minister lament is hinted at, but 射轶多少人 and 苍君 don't parse.", "recognised": false, "sense": 3, "coherence": 4, "imagery": 4, "feeling": 5}
+{"id": "T063", "reason": "土牛充木食 and 功名见二闲 are word salad; the heroic stock phrases don't connect.", "recognised": false, "sense": 3, "coherence": 3, "imagery": 4, "feeling": 4}
+{"id": "T064", "reason": "Homesick autumn mood carries through, though 情闲世路险 and 雨浥夜堂繁 are forced.", "recognised": false, "sense": 6, "coherence": 6, "imagery": 6, "feeling": 6}
+{"id": "T065", "reason": "Falling leaves as the traveler's heart, clinging to the old grove: tight, natural, and moving.", "recognised": true, "sense": 9, "coherence": 9, "imagery": 7, "feeling": 8}
+{"id": "T066", "reason": "合付灰银力不磨 is nonsense, and the oriole/swallow ending is unclear.", "recognised": false, "sense": 4, "coherence": 4, "imagery": 5, "feeling": 4}
+{"id": "T067", "reason": "Coherent self-portrait of contented poverty, with apt 徐邈 / 渊明 allusions and a firm closing resolve.", "recognised": false, "sense": 9, "coherence": 8, "imagery": 7, "feeling": 7}
+{"id": "T068", "reason": "Clean portrait of a monk: hair, bamboo room, stone path, and a vow never to go down the hill.", "recognised": false, "sense": 9, "coherence": 9, "imagery": 7, "feeling": 7}
+{"id": "T069", "reason": "Monk images, but 并刀持钵 clashes and the last line is clumsy.", "recognised": false, "sense": 5, "coherence": 5, "imagery": 5, "feeling": 4}
+{"id": "T070", "reason": "Mostly word salad (江水龙, 年丛, 吴钟) with no stable scene.", "recognised": false, "sense": 3, "coherence": 3, "imagery": 4, "feeling": 3}
+{"id": "T071", "reason": "Boudoir images jumbled together; several lines (照镜团团绿如锦, 织就寒窗曙星斗) don't parse.", "recognised": false, "sense": 3, "coherence": 3, "imagery": 5, "feeling": 4}
+{"id": "T072", "reason": "Some vivid cave images, but 雪柱绿皴 and 吹铁苔 are strange and there is no clear point.", "recognised": false, "sense": 4, "coherence": 4, "imagery": 6, "feeling": 3}
+{"id": "T073", "reason": "A quiet official in autumn: leaves on the steps, slanting light, indifference to fame. Natural and complete.", "recognised": false, "sense": 9, "coherence": 9, "imagery": 7, "feeling": 7}
+{"id": "T074", "reason": "Coherent recluse landscape with longing for the old grove; slightly stock.", "recognised": false, "sense": 8, "coherence": 7, "imagery": 6, "feeling": 7}
+{"id": "T075", "reason": "Lines don't parse (插翅成钩浪许休), and there are no images or theme.", "recognised": false, "sense": 3, "coherence": 2, "imagery": 2, "feeling": 3}
+{"id": "T076", "reason": "A readable birthday-court poem, but 寿觞 and 捧 repeat; it is formulaic.", "recognised": false, "sense": 6, "coherence": 6, "imagery": 5, "feeling": 4}
+{"id": "T077", "reason": "望 repeats, the 洞庭 / 板桥 geography jumps, and 高步歌谣亦一年 is forced.", "recognised": false, "sense": 5, "coherence": 4, "imagery": 5, "feeling": 4}
+{"id": "T078", "reason": "Allusions jumble together (晋公乡, 赵司马), and the scene shifts without links.", "recognised": false, "sense": 4, "coherence": 3, "imagery": 5, "feeling": 4}
+{"id": "T079", "reason": "名高吾友弟 and 蔗浆缨骨处 are nonsense; the temple scene breaks apart.", "recognised": false, "sense": 3, "coherence": 3, "imagery": 4, "feeling": 3}
+{"id": "T080", "reason": "Lively second-month pond scene with fresh images (鹅毛絮, 鸭头波) ending in a toast to the east wind.", "recognised": false, "sense": 9, "coherence": 8, "imagery": 8, "feeling": 7}
+{"id": "T081", "reason": "宝璐糁人肌 and the alchemy/lychee lines are incoherent.", "recognised": false, "sense": 3, "coherence": 2, "imagery": 4, "feeling": 2}
+{"id": "T082", "reason": "Autumn lament for the past that builds to a white-haired close; 波色起菱荷 is slightly off.", "recognised": false, "sense": 8, "coherence": 7, "imagery": 7, "feeling": 7}
+{"id": "T083", "reason": "Late-spring melancholy over tea; the first line is odd, but the ending images work.", "recognised": false, "sense": 6, "coherence": 6, "imagery": 6, "feeling": 6}
+{"id": "T084", "reason": "交游天汉间 and 石田分署带 are forced; some nice moon/spring images, but loose structure.", "recognised": false, "sense": 5, "coherence": 4, "imagery": 6, "feeling": 4}
+{"id": "T085", "reason": "Readable parting between friends, but thin images and slightly repetitive sentiment.", "recognised": false, "sense": 7, "coherence": 6, "imagery": 5, "feeling": 6}
+{"id": "T086", "reason": "Obscure lines (正笏三声化, 元章五色笺) with no clear meaning.", "recognised": false, "sense": 4, "coherence": 4, "imagery": 5, "feeling": 3}
+{"id": "T087", "reason": "A travel scene that is mostly readable, but 好 repeats, 云 repeats, and the ending is weak.", "recognised": false, "sense": 6, "coherence": 5, "imagery": 5, "feeling": 4}
+{"id": "T088", "reason": "Self-mocking minor-official tone, but 轻且脱三闾 and 避隼旟 are forced.", "recognised": false, "sense": 5, "coherence": 5, "imagery": 3, "feeling": 5}
+{"id": "T089", "reason": "流水几时鱼 and 得力居无效 don't parse; the theme of return is vague.", "recognised": false, "sense": 4, "coherence": 4, "imagery": 4, "feeling": 4}
+{"id": "T090", "reason": "Simple temple revisit, but 今来识记曾 is awkward and the poem is thin.", "recognised": false, "sense": 5, "coherence": 5, "imagery": 4, "feeling": 4}
+{"id": "T091", "reason": "Consistent immortal-realm imagery with a good pine-wind close; 杳冥 repeats and some lines are strained.", "recognised": false, "sense": 7, "coherence": 7, "imagery": 7, "feeling": 6}
+{"id": "T092", "reason": "Nonsense lines (衮里津津三百里, 余刃入银台) with no topic.", "recognised": false, "sense": 3, "coherence": 2, "imagery": 3, "feeling": 2}
+{"id": "T093", "reason": "Fire-ban festival: everywhere fires are out, yet a fire burns in the traveler's heart. A neat turn.", "recognised": false, "sense": 9, "coherence": 9, "imagery": 7, "feeling": 8}
+{"id": "T094", "reason": "Clever willow poem: the spring god's gold and an allusion to 亚夫's camp; coherent.", "recognised": false, "sense": 8, "coherence": 8, "imagery": 7, "feeling": 6}
+{"id": "T095", "reason": "Homesick ambition theme, but 无幽惯, 好男怀壮志 and 绕延秋色过三家 are forced.", "recognised": false, "sense": 4, "coherence": 4, "imagery": 5, "feeling": 5}
+{"id": "T096", "reason": "Quiet study scene with good middle images, but 常饷药 / 独辜琴 are forced.", "recognised": false, "sense": 6, "coherence": 6, "imagery": 7, "feeling": 7}
+{"id": "T097", "reason": "千 repeats, 草色一川丝 and 皆知恨不知 are garbled, and 白鸟未全衰 is odd.", "recognised": false, "sense": 4, "coherence": 4, "imagery": 5, "feeling": 4}
+{"id": "T098", "reason": "Abstract official praise; 夙瞻分会德 and 胜栖逐路行 don't parse.", "recognised": false, "sense": 4, "coherence": 3, "imagery": 4, "feeling": 2}
+{"id": "T099", "reason": "Mostly readable reclusion wish with a decent close; 毡裘久分烟霞癖 is forced.", "recognised": false, "sense": 6, "coherence": 5, "imagery": 6, "feeling": 5}
+{"id": "T100", "reason": "Unclear point; 绝味乘闲方似我 is odd, and the lines don't connect.", "recognised": false, "sense": 5, "coherence": 4, "imagery": 3, "feeling": 3}
