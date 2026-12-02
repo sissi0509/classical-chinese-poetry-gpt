@@ -299,3 +299,28 @@ Jobs 12305160 / 12305161 (second account), V100, `gpu` partition, 2.5 h / 2.4 h.
 - One empty poem each from deep and wide (the model ended the poem at its first character) counts as a failure (score 1).
 - **Best poems per group** (all copy-checked: no line copied): see `judge/BEST_POEMS.md`.
 
+## 藏头诗 test (her design, 12-01) · `judge/acrostic.py`
+50 heads (15 idioms, 15 wishes, 10 modern words, 10 nature/feelings), each checked: no real poem in data v2 (train + val + test) starts four consecutive lines with it. Every model writes one 七言绝句 per head with the **same seed per head** (constrained decoding: head characters and punctuation forced). 200 poems judged blind (4 fresh helpers, same rubric). Paired: each head is a small contest between the 4 models.
+
+| model | sense | **taste** | nonsense | rhyme | tones | repeat ≥3 | **wins (of 50 heads)** |
+|---|---|---|---|---|---|---|---|
+| long20k | 4.4 | 4.07 ± 0.15 | 12 | 98% | 90% | 2% | 7.1 |
+| v2-60k | 4.7 | 4.43 ± 0.14 | 6 | 86% | 90% | 6% | 12.4 |
+| v2-deep12 | 4.7 | 4.35 ± 0.16 | 7 | 90% | 82% | 2% | 10.6 |
+| **v2-wide512** | 4.9 | **4.60 ± 0.18** | 9 | 90% | 84% | 4% | **19.9** |
+
+Paired differences (same head, same seed): deep − long20k +0.28 ± 0.19; deep − 60k −0.09 ± 0.16; **deep − wide −0.25 ± 0.15**.
+
+| style | long20k | v2-60k | v2-deep12 | v2-wide512 |
+|---|---|---|---|---|
+| idioms (15) | 4.28 | 4.60 | 4.55 | **5.03** |
+| wishes (15) | 3.70 | 3.88 | 3.87 | 3.85 |
+| modern (10) | 3.67 | **4.40** | 4.05 | 3.92 |
+| nature/feelings (10) | 4.67 | 5.05 | 5.08 | **5.75** |
+
+- **Under a constraint, wide wins** (best taste, 20 of 50 head wins; ≈1.7 standard errors ahead of deep: likely). In free poems deep and wide tied. So width may help when the model has to fit given characters (more information per position), depth when it writes freely: a hypothesis, one run each.
+- **All v2 models beat long20k** again.
+- **Wishes and modern words are hardest** (≈3.7–4.4): greeting characters (如意, 健康) and modern words (人工智能) are rare in poems, so the model writes around them with forced, weak lines. Nature/feelings heads are easiest (up to 5.75).
+- **Same seed → similar poems across models** (e.g. 机器学习: 60k, deep and wide all start "机心真…澜…"): the models learned similar distributions, which makes this a good paired test.
+- Best acrostic (wide, 7.5): 春梦醒时渔唱尽，江云漠漠草茫茫。花残汉苑莺声老，月照秦台雁影长。 (春江花月)
+
