@@ -110,10 +110,10 @@ Same 250 blind poems and `PROMPT.md`, 5 batches of 50, a new chat per batch (`ju
 
 | source | sense | coherence | imagery | feeling | **overall** (DeepSeek) | Claude |
 |---|---|---|---|---|---|---|
-| curated | | | | | **8.72** | 8.69 |
-| master | | | | | **7.18** | 7.53 |
-| random | | | | | **6.50** | 6.83 |
-| long20k | | | | | **4.22** | 3.83 |
+| curated | 9.1 | 9.0 | 8.4 | 8.4 | **8.72** | 8.69 |
+| master | 7.6 | 7.6 | 6.9 | 6.6 | **7.18** | 7.53 |
+| random | 7.0 | 7.0 | 6.1 | 6.0 | **6.50** | 6.83 |
+| long20k | 4.4 | 4.2 | 4.4 | 4.0 | **4.22** | 3.83 |
 | docmask-20k | 4.6 | 4.4 | 4.4 | 3.8 | **4.28** | 3.91 |
 
 | | Qwen 7B | Qwen 14B | **DeepSeek** | Claude |
