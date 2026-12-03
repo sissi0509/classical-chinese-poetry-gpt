@@ -61,3 +61,20 @@ Each poem: `{"author", "title", "paragraphs": [lines], "id"}`, in **traditional*
   ⚠️ This 文选 file has 李善's commentary mixed into the text with no markers (e.g. 出师表 is interrupted by 孟子曰：…), so it can't be used as clean text. Not used. The plain 文选 comes from Wikisource instead (below).
 - 文选: [Wikisource 《昭明文選》](https://zh.wikisource.org/wiki/昭明文選) (text public domain; page text CC BY-SA 4.0), downloaded 2026-12-01: 62 pages (卷1–60, 卷19續, 序) as raw wikitext into `data/raw/wikisource/wenxuan/`. 李善's commentary is marked as `{{*|…}}` templates there, so `preprocess/prose.py` removes it exactly → 391,132 characters of original text. Re-download: list the pages with the API (`action=query&list=allpages&apprefix=昭明文選/`), then fetch each with `action=raw` (one request per second).
 
+
+## What the classical prose covers (moved from the README, 12-02)
+
+**Classical prose: "功夫在诗外" ("the skill lies outside poetry")** (data v3 "Beyond Poems": broad reading before poetry, the way scholars learned). After cleaning and dedup: **55.5M characters** (NiuTrans 55.0M, 文选 *Selections of Refined Literature* 0.39M, 古文观止 *The Finest of Ancient Prose* 0.11M, 诗经 *Book of Songs*, 楚辞 *Songs of Chu*, 周易 *Book of Changes*); counts and every removal in [data/PROSE_REPORT.md](PROSE_REPORT.md). Prose is only training data: poem val/test stay exactly data v2, so every model is compared on the same poems.
+| Group | Books | Source | License |
+|---|---|---|---|
+| 蒙学 (children's primers) | 三字经 *Three Character Classic*, 千字文 *Thousand Character Classic*, 百家姓 *Hundred Family Surnames*, 幼学琼林, 声律启蒙 and 笠翁对韵 (primers of rhyme and couplets) | NiuTrans, chinese-poetry | MIT |
+| 经 (classics) | 诗经 *Book of Songs*, 周易 *Book of Changes*, 尚书 *Book of Documents*, 礼记 *Book of Rites*, 左传 / 公羊传 / 谷梁传 (three commentaries on the *Spring and Autumn Annals*), 论语 *Analects*, 孟子 *Mencius*, 中庸 *Doctrine of the Mean*, 大学 *Great Learning* | chinese-poetry, NiuTrans, Daizhige | MIT / see note |
+| 史 (history) | 史记 *Records of the Grand Historian*, 汉书 / 后汉书 (*Book of Han* / *Later Han*), 三国志 *Records of the Three Kingdoms*, 资治通鉴 *Comprehensive Mirror for Aid in Government*, and the official dynastic histories (晋书, 旧唐书, 宋史, 明史 …) | NiuTrans | MIT |
+| 子 (philosophers) | 老子 *Laozi*, 庄子 *Zhuangzi*, 荀子 *Xunzi*, 韩非子 *Han Feizi*, 墨子 *Mozi*, 世说新语 *A New Account of Tales of the World* … | NiuTrans | MIT |
+| 集 (literature) | 楚辞 *Songs of Chu*, 文选 *Selections of Refined Literature*, 古文观止 *The Finest of Ancient Prose* | chinese-poetry, Wikisource | MIT / CC BY-SA (page text) |
+
+- [NiuTrans/Classical-Modern](https://github.com/NiuTrans/Classical-Modern) (MIT): 327 classical books, 72.2M characters; novels and drama (红楼梦 *Dream of the Red Chamber*, 三国演义 *Romance of the Three Kingdoms* …, 16%) are left out.
+- [chinese-poetry](https://github.com/chinese-poetry/chinese-poetry) (MIT): 诗经, 楚辞, 古文观止 (and the 蒙学 children's primers).
+- [Wikisource 《昭明文選》](https://zh.wikisource.org/wiki/昭明文選): 文选 (the commentary by Li Shan 李善, 7th century, removed exactly; the text is public domain, the page text CC BY-SA 4.0).
+- [殆知阁 Daizhige, daizhigev20](https://github.com/garychowcmu/daizhigev20): 周易. The text is ancient (public domain); the repo states no license for its digital files, so it is only used for training here, never redistributed.
+- Dropped: 3 barely punctuated books (三朝北盟会编, 夷坚志, 册府元龟: two histories and a story collection) and 39 novels/dramas; 17,294 duplicate paragraphs; 1,197 paragraphs that quote a val/test poem.
