@@ -27,3 +27,12 @@ def test_use_round_6_switches_folder_models_seed_and_id_prefix():
                              "ft-v2-60k", "ft-v3-win256", "ft-m1", "ft-m2"}
     r.use_round("5")
     assert r.OUT.name == "round5" and r.SEED == 5 and r.PREFIX == "F"
+
+
+def test_use_round_7_is_the_same_size_question_with_100_poems_per_group():
+    import judge.round5 as r
+    r.use_round("7")
+    assert r.OUT.name == "round7" and r.SEED == 7 and r.PREFIX == "P" and r.N == 100
+    assert r.MODELS == ("v1-60k", "v5-60k", "v2-60k")
+    r.use_round("5")
+    assert r.N == 150 and r.PREFIX == "F"

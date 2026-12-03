@@ -9,7 +9,7 @@ models are sampled the same way. Real poems: ordinary train poems (not curated),
 Usage (from the repo root):
     .venv/bin/python -m judge.round5         -> judge/round5/{testset.jsonl, blind.txt, blind_batch01..NN.txt}
     .venv/bin/python -m judge.round5 taste   -> taste table per group (after the judges wrote scores/)
-    add 6 for round 6: `python -m judge.round5 6`, `python -m judge.round5 taste 6` -> judge/round6/
+    add 7 for round 7 (v1-60k, v5-60k, v2-60k; 100 per group); add 6 for round 6: `python -m judge.round5 6`, `python -m judge.round5 taste 6` -> judge/round6/
 """
 import json
 import statistics
@@ -24,16 +24,17 @@ OUT = Path("judge/round5")
 MODELS = ("v3-deep12", "v3-wide512", "v3-150k", "v3-win256", "v3-60k", "v2-60k", "v2-40k", "long20k")
 N = 150
 SEED, PREFIX = 5, "F"
-JUDGE_ROUNDS = {        # round -> (folder, model groups, sampling seed, id prefix); real poems are always added
-    "5": (OUT, MODELS, 5, "F"),
+JUDGE_ROUNDS = {        # round -> (folder, model groups, sampling seed, id prefix, poems per group); real poems always added
+    "5": (OUT, MODELS, 5, "F", 150),
     "6": (Path("judge/round6"), ("v2-60k", "v3-win256", "v4-mix-tags", "v4-mix-shared",
-                                 "ft-v2-60k", "ft-v3-win256", "ft-m1", "ft-m2"), 6, "G"),
+                                 "ft-v2-60k", "ft-v3-win256", "ft-m1", "ft-m2"), 6, "G", 150),
+    "7": (Path("judge/round7"), ("v1-60k", "v5-60k", "v2-60k"), 7, "P", 100),     # data v5 "same size", lean
 }
 
 
 def use_round(name):
-    global OUT, MODELS, SEED, PREFIX
-    OUT, MODELS, SEED, PREFIX = JUDGE_ROUNDS[name]
+    global OUT, MODELS, SEED, PREFIX, N
+    OUT, MODELS, SEED, PREFIX, N = JUDGE_ROUNDS[name]
 
 
 def split_batches(items, size=50):
