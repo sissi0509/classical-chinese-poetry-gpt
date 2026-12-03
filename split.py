@@ -16,10 +16,12 @@ SPLIT_DIR = Path("data/split")
 PARTS = ("train", "val", "test")
 # data versions (see data/MANIFEST.md): v1 = Tang/Song; v2 = v1 + 金/元/明/清 (preprocess/v2.py);
 # v3 = v2 poems + classical prose with <POEM>/<PROSE> tags (preprocess/v3.py);
-# v5 = v1 poems + a prose sample as big as what v2 added (preprocess/v5.py)
+# v5 = v1 poems + a prose sample as big as what v2 added (preprocess/v5.py);
+# v6 = v1 poems + all the v3 prose, for the scarce-poems runs (train.py --data v6 --poems N)
 DATA = {"v1": ("data/split", "data/vocab.json"), "v2": ("data/split_v2", "data/vocab_v2.json"),
         "v3": ("data/split_v2", "data/vocab_v3.json"),     # v3 "Beyond Poems": the v2 poem split + classical prose
-        "v5": ("data/split", "data/vocab_v3.json")}        # v5 "same size": v1 poems + a v2-sized share of the prose
+        "v5": ("data/split", "data/vocab_v3.json"),        # v5 "same size": v1 poems + a v2-sized share of the prose
+        "v6": ("data/split", "data/vocab_v3.json")}        # v6 "scarce poems": v1 poems (or a --poems subset) + ALL the prose
 
 
 def data_paths(version):

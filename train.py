@@ -9,12 +9,16 @@ Usage (from the repo root):
     .venv/bin/python train.py --name baseline --max-iters 5000
     .venv/bin/python train.py --name tied --tie-weights --max-iters 5000
     .venv/bin/python train.py --name timing --max-iters 100      # quick speed check
+    .venv/bin/python train.py --name a0-10k --data v6 --poems 10000 --poem-frac 1.0 --patience 20   # scarce poems
 
 Writes checkpoints/<name>/: ckpt.pt (best val loss), log.csv, samples.txt
 """
 import argparse
 import csv
+import hashlib
+import json
 import math
+import random
 import subprocess
 import time
 from pathlib import Path
@@ -61,10 +65,17 @@ def parse_args():
     ap.add_argument("--require-cuda", action="store_true", help="stop if no NVIDIA GPU (cluster runs)")
     ap.add_argument("--save-at", type=int, nargs="*", default=[],
                     help="also keep the checkpoint at these steps (e.g. 20000), even if it isn't the best")
-    ap.add_argument("--data", choices=("v1", "v2", "v3", "v5"), default="v1",
+    ap.add_argument("--data", choices=("v1", "v2", "v3", "v5", "v6"), default="v1",
                     help="v2 = v1 + 金/元/明/清; v3 = v2 poems + classical prose (Beyond Poems), tagged, aligned packing; "
-                         "v5 = v1 poems + a prose sample as big as what v2 added (same code path as v3)")
-    ap.add_argument("--poem-frac", type=float, default=0.5, help="v3: share of each batch that is poem windows")
+                         "v5 = v1 poems + a prose sample as big as what v2 added (same code path as v3); "
+                         "v6 = v1 poems + ALL the prose (scarce-poems runs, with --poems)")
+    ap.add_argument("--poem-frac", type=float, default=0.5,
+                    help="v3/v5/v6: share of each batch that is poem windows (0.0 = prose only, 1.0 = poems only)")
+    ap.add_argument("--poems", type=int, default=None,
+                    help="train on only N of the train poems: same mix of forms, smaller sets inside bigger ones "
+                         "(val/test unchanged)")
+    ap.add_argument("--patience", type=int, default=None,
+                    help="stop when the val loss hasn't improved for this many evals (eval = every --eval-interval steps)")
     ap.add_argument("--mix", action="store_true",
                     help="v3 only: block windows = one prose block + whole poems per row, order alternating (v4 M1); else pure windows")
     ap.add_argument("--shared-tag", action="store_true",
@@ -82,6 +93,64 @@ def parse_args():
     if (args.mix or args.shared_tag) and args.data != "v3":
         ap.error("--mix and --shared-tag need --data v3")
     return args
+
+
+TAGGED = ("v3", "v5", "v6")            # data versions with <POEM>/<PROSE> tags + classical prose
+
+
+def prose_source(data):
+    """The prose pieces a tagged data version trains on: v5 = its v2-sized sample, v3 and v6 = all of it."""
+    if data == "v5":
+        from preprocess.v5 import prose_pieces_v5
+        return prose_pieces_v5
+    from preprocess.v3 import prose_pieces
+    return prose_pieces
+
+
+def form(poem):
+    """(characters per line, number of lines): 五绝 = (5, 4), 七绝 = (7, 4), 五律 = (5, 8), 七律 = (7, 8)."""
+    return len(poem["lines"][0]), len(poem["lines"])
+
+
+def poem_subset(poems, n, seed=0):
+    """n poems with the same mix of forms as `poems`; for one seed, a smaller subset is always inside a bigger one.
+
+    Each form's poems are put in a fixed random order (sorted first, so the input order doesn't matter). The k-th of
+    a form's L poems gets the place (k + 0.5) / L, and the n poems with the lowest places are taken: every form then
+    keeps its share within one poem, at every n, and growing n only ever adds poems."""
+    if n > len(poems):
+        raise ValueError(f"--poems {n}: only {len(poems):,} train poems")
+    groups = {}
+    for p in poems:
+        groups.setdefault(form(p), []).append(p)
+    rng, ranked = random.Random(seed), []
+    for f in sorted(groups):
+        group = sorted(groups[f], key=lambda p: json.dumps(p, ensure_ascii=False, sort_keys=True))
+        rng.shuffle(group)
+        ranked += [((k + 0.5) / len(group), f, p) for k, p in enumerate(group)]
+    ranked.sort(key=lambda r: (r[0], r[1]))
+    return [p for _, _, p in ranked[:n]]
+
+
+def poems_md5(poems):
+    """Fingerprint of a list of poems (in order), to check two runs trained on the same subset."""
+    text = "".join(json.dumps(p, ensure_ascii=False, sort_keys=True) + "\n" for p in poems)
+    return hashlib.md5(text.encode("utf-8")).hexdigest()
+
+
+class Patience:
+    """Early stop: should_stop(val) is True once the val loss hasn't beaten its best for `patience` evals in a row.
+    patience None = never stop."""
+
+    def __init__(self, patience):
+        self.patience, self.best, self.waited = patience, float("inf"), 0
+
+    def should_stop(self, val):
+        if val < self.best:
+            self.best, self.waited = val, 0
+        else:
+            self.waited += 1
+        return self.patience is not None and self.waited >= self.patience
 
 
 def lr_at(step, max_iters, base, warmup=0, decay=False):
@@ -186,14 +255,17 @@ class Trainer:
         # data: the split made by prepare_data.py (the test set is not used here)
         split_dir, vocab_path = data_paths(args.data)
         train_poems, val_poems, test_poems = load_split(split_dir)
+        if args.poems is not None:                    # scarce poems: a fixed, form-stratified, nested subset
+            train_poems = poem_subset(train_poems, args.poems)
+            self.log(f"poem subset: {len(train_poems):,} train poems, md5 {poems_md5(train_poems)}")
         self.tok = CharTokenizer.load(vocab_path)
         self.newline = self.tok.stoi["\n"]
         vocab_size, block_size, self.special = self.tok.vocab_size, args.block_size, None
         parts = (("train", train_poems), ("val", val_poems))
-        if args.data in ("v3", "v5"):
+        if args.data in TAGGED:
             # Beyond Poems: <POEM> and <PROSE> are two new ids after the vocabulary; every window starts at a tag.
             # special["bos"] = <POEM>: sampling and the fair eval start from it; "pad" = <PROSE>: never generated.
-            from preprocess.v3 import prose_pieces, replace_rare, tagged_stream
+            from preprocess.v3 import replace_rare, tagged_stream
             assert args.data_mode == "packed", "v3 uses its own aligned packing"
             poem_id, prose_id = self.tok.vocab_size, self.tok.vocab_size + 1
             self.special = {"bos": poem_id, "pad": prose_id, "poem": poem_id, "prose": prose_id}
@@ -201,9 +273,7 @@ class Trainer:
             vocab = set(self.tok.chars)
             self.data = {name: tagged_stream([poem_to_text(p) for p in part], poem_id, self.tok) for name, part in parts}
             prose_tag = poem_id if args.shared_tag else prose_id      # M2: one shared marker for every text
-            if args.data == "v5":                                     # the v2-sized prose sample
-                from preprocess.v5 import prose_pieces_v5 as prose_pieces
-            self.prose = tagged_stream([replace_rare(p, vocab) for p in prose_pieces()], prose_tag, self.tok)
+            self.prose = tagged_stream([replace_rare(p, vocab) for p in prose_source(args.data)()], prose_tag, self.tok)
             sizes = (f"tokens poems train/val: {len(self.data['train'][0]):,} / {len(self.data['val'][0]):,}   "
                      f"prose: {len(self.prose[0]):,} ({len(self.prose[1]):,} pieces)   poem share per batch: {args.poem_frac}")
             if args.mix:
@@ -244,7 +314,7 @@ class Trainer:
 
     def get_batch(self, split):
         """-> x, y, extra: extra holds the model's optional inputs (attn_mask, pos) for docmask, else {}."""
-        if self.args.data in ("v3", "v5"):
+        if self.args.data in TAGGED:
             from preprocess.v3 import get_aligned_batch, mixed_batch
             if split == "train" and self.args.mix:     # v4: block windows, prose + whole poems in every row
                 from preprocess.v3 import block_batch
@@ -292,6 +362,7 @@ class Trainer:
         writer = csv.writer(log)
         writer.writerow(["step", "train_loss", "val_loss", "seconds"])
         best_val, t0 = float("inf"), time.time()
+        patience = Patience(args.patience)
         for step in range(args.max_iters + 1):
             if step % args.eval_interval == 0 or step == args.max_iters:
                 losses = self.estimate_loss()
@@ -304,6 +375,10 @@ class Trainer:
                     self.save_checkpoint(step, best_val)
                 if step in args.save_at:                    # a fixed step, to compare runs at the same step
                     self.save_checkpoint(step, losses["val"], snapshot_path(self.out, step))
+                if patience.should_stop(losses["val"]):
+                    self.log(f"early stop at step {step}: val hasn't improved for {args.patience} evals "
+                             f"(best {best_val:.4f})")
+                    break
             if step == args.max_iters:
                 break
             for group in self.optimizer.param_groups:
@@ -314,8 +389,8 @@ class Trainer:
             loss.backward()
             self.optimizer.step()
         log.close()
-        self.log(f"done: {args.max_iters} steps in {time.time() - t0:.0f}s, "
-              f"{(time.time() - t0) / max(args.max_iters, 1):.3f}s/step, best val {best_val:.4f}")
+        self.log(f"done: {step} steps in {time.time() - t0:.0f}s, "
+              f"{(time.time() - t0) / max(step, 1):.3f}s/step, best val {best_val:.4f}")
         return best_val
 
     def write_samples(self, n=10):
