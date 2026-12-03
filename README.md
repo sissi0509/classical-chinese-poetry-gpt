@@ -1,8 +1,6 @@
 # classical-chinese-poetry-gpt · 古诗词 GPT (gǔ shī cí: classical poetry)
 
-A small GPT I built from scratch that writes **classical Chinese poems**: regulated verse (近体诗: 4-line 绝句 *jueju* and 8-line 律诗 *lüshi*, 5 or 7 characters per line) and 藏头诗 (acrostic poems whose lines start with given characters). Chinese terms are explained in the [glossary](#glossary-for-english-readers). One Chinese character = one token.
-
-It grows out of [build-gpt](https://github.com/sissi0509/build-gpt), my code-along of Andrej Karpathy's *Let's build GPT*: the same transformer, trained on Chinese poems instead of Shakespeare.
+A small GPT (18–30M parameters) I built from scratch that writes **classical Chinese poems**: 4- and 8-line regulated verse, and 藏头诗 (acrostic poems whose lines start with given characters).
 
 > 萧森绿树倚云齐，酒熟山家日易西。不道好时来客少，隔墙时有鹧鸪啼。
 >
@@ -10,16 +8,15 @@ It grows out of [build-gpt](https://github.com/sissi0509/build-gpt), my code-alo
 >
 > *(written by the 30M model; none of its lines appears in the 500,590 real poems)*
 
-**What it is now**
-- **Data:** 500,590 poems (Tang and Song dynasties + the later Jin, Yuan, Ming and Qing dynasties), and in data v3 "Beyond Poems" also **55.5M characters of classical prose** (histories, philosophers, essays): broad reading before poetry, the way scholars learned (功夫在诗外: "the real skill of poetry lies outside poetry", a line by the Song poet Lu You).
-- **Models:** 18–30M parameters (6–12 layers), trained on a laptop (M3) and a school V100.
-- **Judged three ways, because lower loss ≠ better poems:** exact loss on held-out poems · code checks of form (rhyme in the classical rhyme book 平水韵, the 平仄 tone pattern, repeats) · a blind LLM judge for taste (sense, coherence, imagery, feeling), with real poems mixed in as the reference.
+**What I found**
+- **More poems beat a bigger model:** adding 274k ordinary poems raised taste by +0.38 (out of 10); making the model 1.5× bigger, only +0.11 to +0.16.
+- **Lower loss ≠ better poems:** form is learned (the model follows the tone rules, 平仄 *píngzè*, in 81% of poems vs 74% for real ones), meaning is not (taste: best model 4.76 vs real poems 6.99).
+- **Reading classical prose didn't help,** in three designs (prose added, mixed windows, prose instead of more poems): with the same data size, prose scored 0.62 below adding nothing. It reduced overfitting, but less overfitting ≠ better poems.
+- **A short poem-only fine-tune gives the best model** (ft-v2-60k): taste 4.76, 藏头诗 4.82.
 
-**Results so far** (analysis: [FINDINGS.md](FINDINGS.md) · every run: [checkpoints/EXPERIMENTS.md](checkpoints/EXPERIMENTS.md))
-- Form is close to real poems (data v2 models: rhyme 75–85% vs 88% for real poems; 平仄 75–81% vs 74–77%); taste is not (≈ 4.8 vs 6.9 out of 10 for random real poems).
-- More data and more depth lower the loss; taste follows only slowly. Under the 藏头诗 constraint the wider model wins.
-- The models write new lines (1–3 copied lines in ~950), they don't recall memorised ones.
-- Tested: does reading classical prose (data v3) make the poems make more sense? Not with a 50/50 tagged mix: the poems-only model stays best (FINDINGS, question 8). Next: no tags, then fine-tune on poems.
+**How it's judged:** fair loss on held-out poems · code checks of form (rhyme, tones, repeats) · blind LLM judges for taste, with real poems mixed in (藏头诗 shown side by side). [Details](#how-a-model-is-judged-loss-is-not-the-only-standard)
+
+**More:** [FINDINGS.md](FINDINGS.md) (what I learned, with numbers) · [checkpoints/EXPERIMENTS.md](checkpoints/EXPERIMENTS.md) (every run) · [glossary](#glossary-for-english-readers) · grew out of [build-gpt](https://github.com/sissi0509/build-gpt), my code-along of Karpathy's *Let's build GPT*
 
 ## Glossary for English readers
 | term | pinyin | meaning |
