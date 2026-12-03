@@ -84,3 +84,26 @@ def test_score_lines_and_group_ranking_lines_are_read_apart(tmp_path):
         {"group": "K001", "head": "春江花月", "ranking_reason": "why"}]) + "\n", encoding="utf-8")
     scores, ranking_reasons = read_scores([f])
     assert [s["id"] for s in scores] == ["H0001"] and ranking_reasons[0]["group"] == "K001"
+
+
+def test_build_takes_new_id_and_group_prefixes():
+    from judge.acrostic_grouped import build
+    testset, _ = build(rows(), seed=7, per_file=4, id_prefix="Q", group_prefix="S")
+    assert all(r["id"].startswith("Q") and r["group"].startswith("S") for r in testset)
+
+
+def test_use_round_7_reads_acrostic_r7_writes_r7g_with_10_heads_per_file():
+    import judge.acrostic_grouped as g
+    g.use_round("7")
+    assert g.SRC.name == "acrostic_r7" and g.OUT.name == "acrostic_r7g"
+    assert g.PER_FILE == 10 and (g.ID_PREFIX, g.GROUP_PREFIX) == ("Q", "S") and g.SEPARATE is None
+    assert ("v5-60k", "v1-60k") in g.PAIRS and ("v2-60k", "v1-60k") in g.PAIRS
+    g.use_round("6b")
+    assert g.OUT.name == "acrostic_r6g" and g.PER_FILE == 4 and g.SEPARATE == "6"
+
+
+def test_position_table_works_for_groups_of_3():
+    from judge.acrostic_grouped import position_ranks
+    key = [{"id": f"x{i}", "position": i % 3 + 1} for i in range(6)]
+    ranks = {f"x{i}": i % 3 + 1 for i in range(6)}
+    assert position_ranks(key, ranks) == {1: 1.0, 2: 2.0, 3: 3.0}

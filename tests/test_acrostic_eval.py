@@ -98,3 +98,10 @@ def test_blind_batches_are_the_blind_text_in_files_of_50(tmp_path):
     assert [f.name for f in files] == ["blind_batch1.txt", "blind_batch2.txt", "blind_batch3.txt"]
     assert "".join(f.read_text(encoding="utf-8") for f in files) == blind
     assert len(files[0].read_text(encoding="utf-8").splitlines()) == 50
+
+
+def test_round_7_has_v1_60k_as_the_paired_reference_plus_v5_and_v2():
+    from judge import acrostic_rounds as ar
+    ar.use_round("7")
+    assert ar.OUT.name == "acrostic_r7" and ar.MODELS == ("v1-60k", "v5-60k", "v2-60k")
+    ar.use_round("4")

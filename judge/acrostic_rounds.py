@@ -8,6 +8,7 @@ Usage (from the repo root, after the poems exist in judge/acrostic/):
     .venv/bin/python -m judge.acrostic_rounds code     -> code checks (shape, rhyme, tones, repeats) per model
     .venv/bin/python -m judge.acrostic_rounds taste    -> LLM-judge taste per model: per round, pooled, paired, wins
     add 5 after the command (e.g. `build 5`) for judge round 5: the v3 shape runs + v3-60k and v2-60k as anchors
+    add 7 for round 7 (data v5): v1-60k first (the paired reference), v5-60k, v2-60k
     add 6 for round 6 (v4): M1/M2 + the 4 fine-tunes, v2-60k first (the paired reference)
 """
 import json
@@ -29,6 +30,7 @@ JUDGE_ROUNDS = {          # judge round -> (output folder, models; the first mod
     "5": (Path("judge/acrostic_r5"), ("v3-60k", "v2-60k", "v3-deep12", "v3-wide512", "v3-150k", "v3-win256")),
     "6": (Path("judge/acrostic_r6"), ("v2-60k", "v3-win256", "v4-mix-tags", "v4-mix-shared",
                                       "ft-v2-60k", "ft-v3-win256", "ft-m1", "ft-m2")),
+    "7": (Path("judge/acrostic_r7"), ("v1-60k", "v5-60k", "v2-60k")),     # data v5 "same size"
 }
 
 

@@ -61,8 +61,9 @@ def parse_args():
     ap.add_argument("--require-cuda", action="store_true", help="stop if no NVIDIA GPU (cluster runs)")
     ap.add_argument("--save-at", type=int, nargs="*", default=[],
                     help="also keep the checkpoint at these steps (e.g. 20000), even if it isn't the best")
-    ap.add_argument("--data", choices=("v1", "v2", "v3"), default="v1",
-                    help="v2 = v1 + 金/元/明/清; v3 = v2 poems + classical prose (Beyond Poems), tagged, aligned packing")
+    ap.add_argument("--data", choices=("v1", "v2", "v3", "v5"), default="v1",
+                    help="v2 = v1 + 金/元/明/清; v3 = v2 poems + classical prose (Beyond Poems), tagged, aligned packing; "
+                         "v5 = v1 poems + a prose sample as big as what v2 added (same code path as v3)")
     ap.add_argument("--poem-frac", type=float, default=0.5, help="v3: share of each batch that is poem windows")
     ap.add_argument("--mix", action="store_true",
                     help="v3 only: block windows = one prose block + whole poems per row, order alternating (v4 M1); else pure windows")
@@ -189,7 +190,7 @@ class Trainer:
         self.newline = self.tok.stoi["\n"]
         vocab_size, block_size, self.special = self.tok.vocab_size, args.block_size, None
         parts = (("train", train_poems), ("val", val_poems))
-        if args.data == "v3":
+        if args.data in ("v3", "v5"):
             # Beyond Poems: <POEM> and <PROSE> are two new ids after the vocabulary; every window starts at a tag.
             # special["bos"] = <POEM>: sampling and the fair eval start from it; "pad" = <PROSE>: never generated.
             from preprocess.v3 import prose_pieces, replace_rare, tagged_stream
@@ -200,6 +201,8 @@ class Trainer:
             vocab = set(self.tok.chars)
             self.data = {name: tagged_stream([poem_to_text(p) for p in part], poem_id, self.tok) for name, part in parts}
             prose_tag = poem_id if args.shared_tag else prose_id      # M2: one shared marker for every text
+            if args.data == "v5":                                     # the v2-sized prose sample
+                from preprocess.v5 import prose_pieces_v5 as prose_pieces
             self.prose = tagged_stream([replace_rare(p, vocab) for p in prose_pieces()], prose_tag, self.tok)
             sizes = (f"tokens poems train/val: {len(self.data['train'][0]):,} / {len(self.data['val'][0]):,}   "
                      f"prose: {len(self.prose[0]):,} ({len(self.prose[1]):,} pieces)   poem share per batch: {args.poem_frac}")
@@ -241,7 +244,7 @@ class Trainer:
 
     def get_batch(self, split):
         """-> x, y, extra: extra holds the model's optional inputs (attn_mask, pos) for docmask, else {}."""
-        if self.args.data == "v3":
+        if self.args.data in ("v3", "v5"):
             from preprocess.v3 import get_aligned_batch, mixed_batch
             if split == "train" and self.args.mix:     # v4: block windows, prose + whole poems in every row
                 from preprocess.v3 import block_batch

@@ -137,6 +137,18 @@ Then four follow-ups, each changing one thing: 2.5× the steps (150k), 12 layers
 
 **Judged side by side, the gap is clearer.** In [round 6b](judge/acrostic_r6g/README.md) the same 1,200 藏头诗 were judged again, each head's 8 poems shown together and ranked. Poems-only models rank 3.3–3.6 (of 8), every prose model 4.6–5.1; ft-v2-60k beats ft-m2 for 73% of heads. The two methods agree on the model order (rank correlation 0.74).
 
+**Follow-up (data v5): prose or more poems, at the same data size?** Until now the prose came on top of the poems. Data v5 holds the size fixed: the v1 poems (8.4M characters) + 10.9M of prose = exactly v2's 19.3M of poems. Full tables: [judge/round7/README.md](judge/round7/README.md).
+
+| model (round 7, same judges) | fair loss, v1 val ↓ | free taste | nonsense (of 100) | 藏头诗 average rank (of 3) |
+|---|---|---|---|---|
+| **v2-60k** (v1 + more poems) | **3.833** | **4.72 ± 0.12** | 15 | **1.65** |
+| v1-60k (nothing added) | 3.911 | 4.71 ± 0.11 | **11** | 2.06 |
+| v5-60k (v1 + prose, same size) | 3.963 | 4.09 ± 0.11 | 28 | 2.29 |
+
+- **Prose loses even at equal size, and to nothing at all:** v5-60k is last on loss, free taste (−0.62 vs v1-60k) and 藏头诗; nonsense more than doubles.
+- **The prose does stop overfitting** (train/val gap 0.31 vs 0.63; v1-60k's best checkpoint is at step 42,750), and the training-time val even favoured v5. The fair loss and the judges did not: **less overfitting is not better poems.**
+- **More poems pay off in the harder task:** v2-60k ties v1-60k on free poems but wins the 藏头诗 side by side (65% of heads, nonsense 5 vs 19).
+
 **Doesn't prove:** that prose never helps. The ratio (50/50), the tags and the model size were each tried once, with one seed per run.
 
 ## Limitations
