@@ -47,3 +47,18 @@ Free taste per criterion:
 - **Form is a tie** (rhyme, tones, repeats within the batch spread), as in every round so far.
 
 **Doesn't prove:** that prose can never help. One ratio, one model size (19M parameters), one seed per run; the tags and pure windows of v3 were kept, and round 6 showed a poem-only fine-tune lifts prose models by about +0.3 (not tried on v5 here).
+
+## Follow-up: is v1-60k copying? No (`python -m judge.copies`)
+
+Why do v1-60k and v2-60k tie on free poems while v2-60k wins the 藏头诗? One guess was that v1-60k (overfitting early) strings together memorised training text, which reads fine in free poems but breaks around forced head characters. Checked against the v1 train poems (all three models trained on them):
+
+| | free: copied lines | free: seen 4-character phrases | 藏头诗: copied lines | 藏头诗: seen 4-character phrases |
+|---|---|---|---|---|
+| real val poems (500, never trained on) | 54 / 3,112 (1.7%) | 8.2% | | |
+| v1-60k | 4 / 3,170 (0.1%) | 4.4% | 0 / 600 | 3.8% |
+| v5-60k | 0 / 2,942 (0.0%) | 2.7% | 0 / 600 | 3.0% |
+| v2-60k | 3 / 3,212 (0.1%) | 4.1% | 0 / 600 | 3.7% |
+
+- **The guess is wrong:** v1-60k copies no more than v2-60k, whole lines or phrases. Its overfitting is not word-for-word memorising; real poets reuse stock lines and phrases more than any model.
+- So the free-vs-藏头诗 difference is more likely the test: side-by-side ranking of paired poems (same head, same seed, same judge) cancels most of the poem-to-poem noise that the separately scored free poems carry. v2-60k's broader training may also give it more ways to continue after an odd head character, which a copy count cannot show.
+- v5-60k uses the fewest phrases from the poems (2.7%): its language drifts furthest from the poems, matching its high nonsense count.
