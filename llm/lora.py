@@ -144,7 +144,8 @@ class Run:
 
     def stage(self, name, blocks, epochs, val=None):
         """Shuffled passes over blocks. With val: eval every eval_every steps, keep the best adapter, early stop."""
-        a, rng = self.args, random.Random(a.seed)
+        a = self.args
+        rng = random.Random(a.seed)
         steps_per_epoch = len(blocks) // a.batch
         self.log(f"stage {name}: {len(blocks):,} blocks of {a.block} tokens, {steps_per_epoch:,} steps per pass")
         best, waited, done = math.inf, 0, 0
