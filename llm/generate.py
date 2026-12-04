@@ -22,12 +22,12 @@ SEED_BASES = (2000, 3000, 4000)              # = judge acrostic rounds A, B, C
 TEMPERATURE = 1.0
 
 
-def free_poems(pool, seeds, n, complete, seed_hook=lambda s: None):
+def free_poems(pool, seeds, n, complete, seed_hook=lambda s: None, variant=P.VARIANTS["A"]):
     """complete(list of pages) -> list of continuations. Pages depend only on the seed."""
     rows = []
     for seed in seeds:
         rng = random.Random(seed)
-        pages = [P.free_page(pool, rng) for _ in range(n)]
+        pages = [P.free_page(pool, rng, variant) for _ in range(n)]
         seed_hook(seed)
         for page, raw in zip(pages, complete(pages)):
             poem = P.cut_poem(raw)
@@ -36,11 +36,11 @@ def free_poems(pool, seeds, n, complete, seed_hook=lambda s: None):
     return rows
 
 
-def acrostic_poems(pool, heads, seed_base, next_char_for, name, seed_hook=lambda s: None):
+def acrostic_poems(pool, heads, seed_base, next_char_for, name, seed_hook=lambda s: None, variant=P.VARIANTS["A"]):
     """next_char_for(page) -> next_char(poem so far) -> one character. Head i: page and sampling seed = base + i."""
     rows = []
     for i, h in enumerate(heads):
-        page = P.acrostic_page(pool, random.Random(seed_base + i))
+        page = P.acrostic_page(pool, random.Random(seed_base + i), variant)
         seed_hook(seed_base + i)
         poem = P.acrostic(h["head"], next_char_for(page))
         rows.append({"model": name, **h, "seed": seed_base, "poem": poem,
@@ -90,40 +90,48 @@ def main():
     ap.add_argument("--model", required=True, help="local model folder (e.g. /scratch/$USER/models/Qwen2.5-7B)")
     ap.add_argument("--name", required=True, help="output folder name: llm/out/<name>/")
     ap.add_argument("--smoke", action="store_true", help="10 free poems (seed 1001) + 10 藏头诗 (first 10 heads, base 2000)")
+    ap.add_argument("--variants", nargs="+", default=["A"], choices=sorted(P.VARIANTS),
+                    help="page variants (llm/prompt.py); several -> one subfolder each, the model loaded once")
+    ap.add_argument("-n", type=int, default=None, help="free poems per seed (default 10 with --smoke, else 100)")
     args = ap.parse_args()
 
-    from score_samples import HEADER, row
     from split import load_split
     train, _, _ = load_split()                       # data/split: the same split as our models (v1/v6)
     pool = P.example_pool(train)
     heads = json.loads(Path("judge/acrostic/heads.json").read_text(encoding="utf-8"))
     seeds, n, bases = (SEEDS[:1], 10, SEED_BASES[:1]) if args.smoke else (SEEDS, 100, SEED_BASES)
+    n = args.n or n
     if args.smoke:
         heads = heads[:10]
-    out = Path("llm/out") / args.name
-    out.mkdir(parents=True, exist_ok=True)
     print("example pool:", {f: len(v) for f, v in pool.items()}, flush=True)
-
     t = time.time()
     llm = LLM(args.model)
     print(f"model loaded in {time.time() - t:.0f}s", flush=True)
+    for v in args.variants:
+        out = Path("llm/out") / args.name / (f"page{v}" if len(args.variants) > 1 else "")
+        out.mkdir(parents=True, exist_ok=True)
+        print(f"\n=== page variant {v}: {P.VARIANTS[v]}", flush=True)
+        run(llm, pool, heads, seeds, n, bases, out, args.name, P.VARIANTS[v])
+
+
+def run(llm, pool, heads, seeds, n, bases, out, name, variant):
+    from score_samples import HEADER, row, summarize
 
     t = time.time()
-    free = free_poems(pool, seeds, n, llm.complete, seed_hook=llm.seed)
+    free = free_poems(pool, seeds, n, llm.complete, seed_hook=llm.seed, variant=variant)
     write(out / "free.jsonl", free)
     print(f"free poems: {len(free)} in {time.time() - t:.0f}s", flush=True)
 
     lines = []
     for base in bases:
         t = time.time()
-        acro = acrostic_poems(pool, heads, base, llm.next_char_for, args.name, seed_hook=llm.seed)
+        acro = acrostic_poems(pool, heads, base, llm.next_char_for, name, seed_hook=llm.seed, variant=variant)
         write(out / f"acrostic_s{base}.jsonl", acro)
         lines.append(f"藏头诗 base {base}: {len(acro)} poems, copied from own page: "
                      f"{sum(r['copied_from_page'] for r in acro)} lines")
         print(f"{lines[-1]}  ({time.time() - t:.0f}s)", flush=True)
 
-    from score_samples import summarize
-    summary = [HEADER, row(args.name, [summarize([r["poem"] for r in free if r["seed"] == s]) for s in seeds]), "",
+    summary = [HEADER, row(name, [summarize([r["poem"] for r in free if r["seed"] == s]) for s in seeds]), "",
                f"free poems copied from own page: {sum(r['copied_from_page'] for r in free)} lines", *lines]
     (out / "summary.md").write_text("\n".join(summary) + "\n", encoding="utf-8")
     print("\n".join(summary))

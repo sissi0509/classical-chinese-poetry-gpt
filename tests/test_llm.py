@@ -129,3 +129,62 @@ def test_acrostic_poems_rows_seeds_and_heads():
     assert all(r["seed"] == 2000 and r["model"] == "qwen7b-before" for r in rows)
     assert all(len(split_lines(r["poem"])) == 4 for r in rows)
     assert [r["poem"][0] for r in rows] == ["春", "东"]
+
+
+# --- page variants (12-03 smoke test: the first page drifted into commentary 3 of 10 times) ---
+def big_pool():
+    return {f: [poem([c * (7 if f[0] == "七" else 5)] * (4 if f[1] == "绝" else 8)) for c in "甲乙丙丁戊己庚辛"]
+            for f in P.FORMS}
+
+
+def blocks_of(page, header):
+    assert page.startswith(header)
+    return [b for b in page[len(header):].split("\n\n") if b]
+
+
+def test_variant_names():
+    assert sorted(P.VARIANTS) == ["A", "B", "C", "D"]
+    assert P.VARIANTS["A"].header == P.HEADER                # A = the original page
+
+
+def test_variant_b_eight_examples_two_per_form():
+    v = P.VARIANTS["B"]
+    blocks = blocks_of(P.free_page(big_pool(), random.Random(0), v), v.header)
+    assert len(blocks) == 8
+    forms = [P.form({"lines": split_lines(b)}) for b in blocks]
+    assert all(forms.count(f) == 2 for f in P.FORMS)
+
+
+def test_variant_c_collection_title_no_colon_no_first_person():
+    v = P.VARIANTS["C"]
+    assert "：" not in v.header and "我" not in v.header and v.header.endswith("\n\n")
+    assert len(blocks_of(P.free_page(big_pool(), random.Random(0), v), v.header)) == 4
+
+
+def test_variant_d_numbered_ends_with_next_number():
+    v = P.VARIANTS["D"]
+    page = P.free_page(big_pool(), random.Random(0), v)
+    blocks = blocks_of(page, v.header)
+    assert [b.split("\n")[0] for b in blocks[:8]] == ["其一", "其二", "其三", "其四", "其五", "其六", "其七", "其八"]
+    assert page.endswith("\n\n其九\n")                      # the model writes poem nine
+    assert len(blocks_of(P.acrostic_page(big_pool(), random.Random(0), v), v.header)) == 9   # 8 + the open label
+
+
+def test_acrostic_page_uses_variant_count():
+    v = P.VARIANTS["B"]
+    blocks = blocks_of(P.acrostic_page(big_pool(), random.Random(0), v), v.header)
+    assert len(blocks) == 8 and all(P.form({"lines": split_lines(b)}) == "七绝" for b in blocks)
+
+
+def test_copied_from_page_ignores_labels():
+    page = P.VARIANTS["D"].header + "其一\n床前明月光，疑是地上霜。\n\n其二\n"
+    assert P.copied_from_page("床前明月光，白日依山尽。", page) == 1
+
+
+def test_generate_loops_pass_the_variant():
+    v = P.VARIANTS["D"]
+    pages = []
+    G.free_poems(big_pool(), seeds=(1001,), n=2, complete=lambda ps: pages.extend(ps) or [""] * len(ps), variant=v)
+    G.acrostic_poems(big_pool(), [{"style": "idiom", "head": "春夏秋冬"}], 2000,
+                     next_char_for=lambda page: pages.append(page) or (lambda so_far: "风"), name="x", variant=v)
+    assert len(pages) == 3 and all(p.startswith(v.header) and p.endswith("其九\n") for p in pages)

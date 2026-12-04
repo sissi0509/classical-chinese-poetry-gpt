@@ -8,6 +8,7 @@ four 七绝 examples, then the same forcing rule as our own model (Sampler.acros
 the punctuation are written for the model; it fills the other characters, one Chinese character at a time.
 """
 import re
+from collections import namedtuple
 
 from judge.copies import verse_lines
 from tokenizer import poem_to_text
@@ -15,6 +16,16 @@ from tokenizer import poem_to_text
 HEADER = "以下是我新写的近体诗：\n\n"          # "below are recent-style poems I newly wrote"
 FORMS = ("五绝", "五律", "七绝", "七律")
 MAX_LINES = 8
+NUMBERS = ["其一", "其二", "其三", "其四", "其五", "其六", "其七", "其八", "其九", "其十"]
+
+# Page variants (12-03): the first page (A) drifted into commentary in 3 of 10 free poems.
+Variant = namedtuple("Variant", "header n numbered")
+VARIANTS = {
+    "A": Variant(HEADER, 4, False),                 # the original page
+    "B": Variant(HEADER, 8, False),                 # more examples (2 per form)
+    "C": Variant("《近体诗选》\n\n", 4, False),       # a collection title: no colon, no "I wrote"
+    "D": Variant("《近体诗选》\n\n", 8, True),        # title + 8 examples + numbered like a collection (其一, 其二, ...)
+}
 HAN = re.compile(r"[一-鿿]")
 
 
@@ -36,19 +47,22 @@ def example_pool(poems):
     return pool
 
 
-def page(examples):
-    return HEADER + "".join(poem_to_text(p) + "\n" for p in examples)
+def page(examples, variant=VARIANTS["A"]):
+    if not variant.numbered:
+        return variant.header + "".join(poem_to_text(p) + "\n" for p in examples)
+    body = "".join(f"{NUMBERS[i]}\n{poem_to_text(p)}\n" for i, p in enumerate(examples))
+    return variant.header + body + NUMBERS[len(examples)] + "\n"     # the open label for the model's poem
 
 
-def free_page(pool, rng):
-    """One random example per form, in random order."""
-    examples = [rng.choice(pool[f]) for f in FORMS]
+def free_page(pool, rng, variant=VARIANTS["A"]):
+    """The same number of random examples per form, in random order."""
+    examples = [p for f in FORMS for p in rng.sample(pool[f], variant.n // len(FORMS))]
     rng.shuffle(examples)
-    return page(examples)
+    return page(examples, variant)
 
 
-def acrostic_page(pool, rng, n=4):
-    return page(rng.sample(pool["七绝"], n))
+def acrostic_page(pool, rng, variant=VARIANTS["A"]):
+    return page(rng.sample(pool["七绝"], variant.n), variant)
 
 
 def cut_poem(text):
@@ -83,5 +97,5 @@ def acrostic(head, next_char, line_len=7):
 
 def copied_from_page(poem_text, page_text):
     """How many lines of the poem appear word for word among the page's example lines."""
-    seen = set(verse_lines(page_text[len(HEADER):]))
+    seen = set(verse_lines(page_text))
     return sum(line in seen for line in verse_lines(poem_text))
