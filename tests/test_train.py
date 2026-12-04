@@ -159,3 +159,46 @@ def test_train_accepts_the_fine_tune_options(monkeypatch):
                                       "--lr", "1e-4", "--lr-decay", "--warmup", "200", "--poem-frac", "1.0"])
     a = parse_args()
     assert a.init_from == "checkpoints/x/ckpt.pt" and a.lr_decay and a.warmup == 200 and a.poem_frac == 1.0
+
+
+# ---- size ladder: --amp (fp16 autocast + loss scaling on an NVIDIA GPU) ----
+
+def test_amp_is_off_by_default_and_on_with_the_flag(monkeypatch):
+    import sys
+    from train import parse_args
+    monkeypatch.setattr(sys, "argv", ["train.py"])
+    assert parse_args().amp is False                       # old runs keep plain fp32
+    monkeypatch.setattr(sys, "argv", ["train.py", "--amp"])
+    assert parse_args().amp is True
+
+
+def test_amp_only_turns_on_for_cuda():
+    from train import Precision
+    assert Precision("cpu", amp=True).on is False          # Mac / CPU: falls back to fp32
+    assert Precision("mps", amp=True).on is False
+    assert Precision("cpu", amp=False).on is False
+
+
+def test_autocast_off_cuda_keeps_fp32():
+    from train import Precision
+    layer = torch.nn.Linear(4, 4)
+    with Precision("cpu", amp=True).autocast():
+        out = layer(torch.randn(2, 4))
+    assert out.dtype == torch.float32
+
+
+def test_precision_step_matches_a_plain_fp32_step():
+    from train import Precision
+    torch.manual_seed(0)
+    a = torch.nn.Linear(4, 1)
+    b = torch.nn.Linear(4, 1)
+    b.load_state_dict(a.state_dict())
+    x = torch.randn(8, 4)
+    opt_a, opt_b = torch.optim.AdamW(a.parameters(), lr=0.1), torch.optim.AdamW(b.parameters(), lr=0.1)
+    loss = a(x).pow(2).mean()                               # the plain loop train.py had before
+    opt_a.zero_grad(set_to_none=True)
+    loss.backward()
+    opt_a.step()
+    Precision("cpu", amp=False).step(b(x).pow(2).mean(), opt_b)
+    for pa, pb in zip(a.parameters(), b.parameters()):
+        assert torch.equal(pa, pb)

@@ -10,10 +10,12 @@ Usage (from the repo root):
     .venv/bin/python train.py --name tied --tie-weights --max-iters 5000
     .venv/bin/python train.py --name timing --max-iters 100      # quick speed check
     .venv/bin/python train.py --name a0-10k --data v6 --poems 10000 --poem-frac 1.0 --patience 20   # scarce poems
+    add --amp on an NVIDIA GPU for fp16 mixed precision (faster; used for the bigger size-ladder models)
 
 Writes checkpoints/<name>/: ckpt.pt (best val loss), log.csv, samples.txt
 """
 import argparse
+import contextlib
 import csv
 import hashlib
 import json
@@ -86,6 +88,8 @@ def parse_args():
     ap.add_argument("--sample-set", type=int, default=100,
                     help="after training: write 5 seeds x this many batched poems (t5_samples_batched.jsonl) "
                          "and log their form scores; 0 = skip")
+    ap.add_argument("--amp", action="store_true",
+                    help="NVIDIA GPU only: fp16 autocast + loss scaling (V100 has no bf16); elsewhere plain fp32")
     ap.add_argument("--data-mode", choices=("packed", "padded", "docmask"), default="packed",
                     help="packed = random windows over all poems joined (v1); padded = one poem per row, "
                          "<BOS> + poem + <PAD>s; docmask = packed windows, attention + positions reset at each poem")
@@ -151,6 +155,24 @@ class Patience:
         else:
             self.waited += 1
         return self.patience is not None and self.waited >= self.patience
+
+
+class Precision:
+    """--amp on cuda: forward + loss in fp16 autocast, the loss scaled before backward so small gradients don't
+    round to zero (GradScaler). Off, or not on cuda: plain fp32, the same steps as before the flag existed."""
+
+    def __init__(self, device, amp):
+        self.on = bool(amp) and device == "cuda"
+        self.scaler = torch.amp.GradScaler("cuda", enabled=self.on)
+
+    def autocast(self):
+        return torch.autocast("cuda", dtype=torch.float16) if self.on else contextlib.nullcontext()
+
+    def step(self, loss, optimizer):
+        optimizer.zero_grad(set_to_none=True)
+        self.scaler.scale(loss).backward()      # disabled scaler: plain loss.backward()
+        self.scaler.step(optimizer)             # disabled: optimizer.step(); on: skips the step if grads overflowed
+        self.scaler.update()
 
 
 def lr_at(step, max_iters, base, warmup=0, decay=False):
@@ -308,6 +330,8 @@ class Trainer:
             init = load_init(self.model, self.cfg, self.special, args.init_from)
             self.log(f"init from {args.init_from} (its step {init.get('step')}, val {init.get('val_loss', float('nan')):.4f})")
         self.optimizer = torch.optim.AdamW(self.model.parameters(), lr=args.lr)
+        self.precision = Precision(self.device, args.amp)
+        self.log(f"mixed precision (fp16): {'on' if self.precision.on else 'off'}")
 
     def log(self, message):
         log_line(self.out / "train.log", message)
@@ -344,7 +368,8 @@ class Trainer:
             losses = torch.zeros(self.args.eval_iters)
             for k in range(self.args.eval_iters):
                 x, y, extra = self.get_batch(split)
-                _, loss = self.model(x, y, **extra)
+                with self.precision.autocast():
+                    _, loss = self.model(x, y, **extra)
                 losses[k] = loss.item()
             result[split] = losses.mean().item()
         self.model.train()
@@ -384,10 +409,9 @@ class Trainer:
             for group in self.optimizer.param_groups:
                 group["lr"] = lr_at(step, args.max_iters, args.lr, args.warmup, args.lr_decay)
             x, y, extra = self.get_batch("train")
-            _, loss = self.model(x, y, **extra)
-            self.optimizer.zero_grad(set_to_none=True)
-            loss.backward()
-            self.optimizer.step()
+            with self.precision.autocast():
+                _, loss = self.model(x, y, **extra)
+            self.precision.step(loss, self.optimizer)
         log.close()
         self.log(f"done: {step} steps in {time.time() - t0:.0f}s, "
               f"{(time.time() - t0) / max(step, 1):.3f}s/step, best val {best_val:.4f}")
