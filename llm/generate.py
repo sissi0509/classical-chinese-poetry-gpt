@@ -52,12 +52,16 @@ def acrostic_poems(pool, heads, seed_base, next_char_for, name, seed_hook=lambda
 class LLM:
     """A causal LM from transformers, fp16 on the GPU (V100: no bf16)."""
 
-    def __init__(self, path):
+    def __init__(self, path, adapter=None):
         import torch
         from transformers import AutoModelForCausalLM, AutoTokenizer
         self.torch = torch
         self.tok = AutoTokenizer.from_pretrained(path, padding_side="left")
         self.model = AutoModelForCausalLM.from_pretrained(path, dtype=torch.float16, device_map="cuda").eval()
+        if adapter:                                 # a LoRA adapter from llm/lora.py, merged into the weights
+            from peft import PeftModel
+            self.model = PeftModel.from_pretrained(self.model, adapter).merge_and_unload().half().eval()
+            print(f"LoRA adapter merged: {adapter}", flush=True)
         allowed = P.single_char_ids(lambda i: self.tok.decode([i]), len(self.tok))
         self.mask = torch.full((self.model.config.vocab_size,), float("-inf"), device="cuda")
         self.mask[allowed] = 0.0
@@ -106,6 +110,7 @@ def main():
     ap.add_argument("--smoke", action="store_true", help="10 free poems (seed 1001) + 10 藏头诗 (first 10 heads, base 2000)")
     ap.add_argument("--variants", nargs="+", default=["D"], choices=sorted(P.VARIANTS),
                     help="page variants (llm/prompt.py); several -> one subfolder each, the model loaded once")
+    ap.add_argument("--adapter", default=None, help="LoRA adapter folder (llm/out/<run>/adapter): the 'after' poems")
     ap.add_argument("-n", type=int, default=None, help="free poems per seed (default 10 with --smoke, else 100)")
     args = ap.parse_args()
 
@@ -119,7 +124,7 @@ def main():
         heads = heads[:10]
     print("example pool:", {f: len(v) for f, v in pool.items()}, flush=True)
     t = time.time()
-    llm = LLM(args.model)
+    llm = LLM(args.model, args.adapter)
     print(f"model loaded in {time.time() - t:.0f}s", flush=True)
     for v in args.variants:
         out = Path("llm/out") / args.name / (f"page{v}" if len(args.variants) > 1 else "")
