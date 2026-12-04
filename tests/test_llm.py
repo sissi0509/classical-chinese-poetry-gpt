@@ -188,3 +188,8 @@ def test_generate_loops_pass_the_variant():
     G.acrostic_poems(big_pool(), [{"style": "idiom", "head": "春夏秋冬"}], 2000,
                      next_char_for=lambda page: pages.append(page) or (lambda so_far: "风"), name="x", variant=v)
     assert len(pages) == 3 and all(p.startswith(v.header) and p.endswith("其九\n") for p in pages)
+
+
+def test_chinese_only_ids():
+    vocab = {0: "月", 1: "明月", 2: "，", 3: "。\n\n", 4: "\n", 5: "typings", 6: "月a", 7: "、", 8: ",", 9: " 光", 10: ""}
+    assert P.chinese_only_ids(vocab.get, len(vocab)) == [0, 1, 2, 3, 4]

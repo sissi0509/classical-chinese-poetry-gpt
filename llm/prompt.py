@@ -82,6 +82,17 @@ def single_char_ids(decode, vocab_size):
     return out
 
 
+def chinese_only_ids(decode, vocab_size):
+    """Token ids made only of Chinese characters, ，。 and line breaks (allowed in free poems: the same
+    alphabet as our own model, so no stray tokens from other languages)."""
+    out = []
+    for i in range(vocab_size):
+        s = decode(i)
+        if s and all(HAN.match(c) or c in "，。\n" for c in s):
+            out.append(i)
+    return out
+
+
 def acrostic(head, next_char, line_len=7):
     """藏头诗: line i starts with head[i]; next_char(poem so far) -> one Chinese character.
     Same rule as Sampler.acrostic: heads and ，/。 are forced, the model fills line_len - 1 characters per line."""

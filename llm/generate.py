@@ -2,7 +2,8 @@
 
 Free poems: seeds 1001-1005 x 100 (score_samples.SEEDS). 藏头诗 (acrostic poems): the 50 heads of
 judge/acrostic/heads.json, seed bases 2000 / 3000 / 4000 (head i gets base + i). Pages: llm/prompt.py.
-Sampling: temperature 1.0, no top-k / top-p, like our models. Runs on the cluster GPU.
+Page D (collection title, 8 numbered examples) by default. Free poems may use only Chinese tokens, ，。 and line
+breaks (our model's alphabet). Sampling: temperature 1.0, no top-k / top-p, like our models. Runs on the cluster GPU.
 
 Usage (from the repo root):
     .venv/bin/python -m llm.generate --model /scratch/$USER/models/Qwen2.5-7B --name qwen7b-before --smoke
@@ -61,17 +62,30 @@ class LLM:
         self.mask = torch.full((self.model.config.vocab_size,), float("-inf"), device="cuda")
         self.mask[allowed] = 0.0
         print(f"single-character Chinese tokens: {len(allowed):,} of {len(self.tok):,}", flush=True)
+        chinese = P.chinese_only_ids(lambda i: self.tok.decode([i]), len(self.tok)) + [self.tok.eos_token_id]
+        self.free_mask = torch.full((self.model.config.vocab_size,), float("-inf"), device="cuda")
+        self.free_mask[chinese] = 0.0
+        print(f"Chinese-only tokens for free poems: {len(chinese):,}", flush=True)
 
     def seed(self, s):
         self.torch.manual_seed(s)
 
     def complete(self, pages, max_new_tokens=120, batch=50):
+        """Free poems: only Chinese tokens, ，。 and line breaks can be sampled (free_mask)."""
+        from transformers import LogitsProcessor, LogitsProcessorList
+        mask = self.free_mask
+
+        class OnlyChinese(LogitsProcessor):
+            def __call__(self, input_ids, scores):
+                return scores + mask[:scores.shape[-1]].to(scores.dtype)
+
         out = []
         with self.torch.no_grad():
             for i in range(0, len(pages), batch):
                 enc = self.tok(pages[i:i + batch], return_tensors="pt", padding=True).to("cuda")
                 gen = self.model.generate(**enc, do_sample=True, temperature=TEMPERATURE, top_k=0, top_p=1.0,
-                                          max_new_tokens=max_new_tokens, pad_token_id=self.tok.pad_token_id)
+                                          max_new_tokens=max_new_tokens, pad_token_id=self.tok.pad_token_id,
+                                          logits_processor=LogitsProcessorList([OnlyChinese()]))
                 out += self.tok.batch_decode(gen[:, enc["input_ids"].shape[1]:], skip_special_tokens=True)
         return out
 
@@ -90,7 +104,7 @@ def main():
     ap.add_argument("--model", required=True, help="local model folder (e.g. /scratch/$USER/models/Qwen2.5-7B)")
     ap.add_argument("--name", required=True, help="output folder name: llm/out/<name>/")
     ap.add_argument("--smoke", action="store_true", help="10 free poems (seed 1001) + 10 藏头诗 (first 10 heads, base 2000)")
-    ap.add_argument("--variants", nargs="+", default=["A"], choices=sorted(P.VARIANTS),
+    ap.add_argument("--variants", nargs="+", default=["D"], choices=sorted(P.VARIANTS),
                     help="page variants (llm/prompt.py); several -> one subfolder each, the model loaded once")
     ap.add_argument("-n", type=int, default=None, help="free poems per seed (default 10 with --smoke, else 100)")
     args = ap.parse_args()
