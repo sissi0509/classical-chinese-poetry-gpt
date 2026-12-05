@@ -100,3 +100,13 @@ def test_the_poem_cannot_end_before_the_second_half_is_done():
         torch.manual_seed(seed)
         out = s.continue_poem("春夏秋冬山，水月风花云。", n_lines=4, max_new_tokens=400)
         assert out.count("，") + out.count("。") == 4
+
+
+def test_each_model_can_get_its_own_seed_base(tmp_path):
+    """the same seed for models with the same vocab made near-twin poems (12-04): one seed base per model"""
+    heads = [{"id": "X01", "form": "七绝", "n_lines": 2, "first": "春夏秋冬山水月，风花云雨日天人。", "real": "x"}]
+    path = tmp_path / "out.jsonl"
+    write_continuations(["a", "b"], heads, path, load=tiny_sampler, seed_bases={"a": 5000, "b": 6000})
+    a, b = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+    assert (a["seed"], b["seed"]) == (5000, 6000)
+    assert a["second"] != b["second"]                   # same weights, other seed -> another poem

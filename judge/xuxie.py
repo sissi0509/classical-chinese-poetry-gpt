@@ -6,6 +6,7 @@ The real second half is kept as the anchor for judging.
 Usage (from the repo root):
     .venv/bin/python -m judge.xuxie heads                                   -> judge/xuxie/heads.json
     .venv/bin/python -m judge.xuxie write --models a0-50k a2-50k v2-60k     -> judge/xuxie/continuations.jsonl
+    (model k in --models gets seed base 5000 + 1000k: a separate seed per model)
 """
 import argparse
 import json
@@ -50,15 +51,17 @@ def form_kept(first, second):
 
 
 def write_continuations(models, heads, path, load=lambda run: Sampler.from_checkpoint(f"checkpoints/{run}/ckpt.pt"),
-                        seed_base=SEED_BASE):
-    """One second half per (model, head). Head i always gets seed seed_base + i, the same for every model."""
+                        seed_base=SEED_BASE, seed_bases=None):
+    """One second half per (model, head). Head i gets seed base + i, base = seed_bases[model] if given, else seed_base.
+    One base for all models made near-twin poems for models with the same vocab (the same random draws pick the
+    same characters), so judges could tell those models apart: main() gives every model its own base."""
     with open(path, "w", encoding="utf-8") as f:
         for run in models:
-            sampler = load(run)
+            sampler, base = load(run), (seed_bases or {}).get(run, seed_base)
             for i, h in enumerate(heads):
-                torch.manual_seed(seed_base + i)
+                torch.manual_seed(base + i)
                 second = sampler.continue_poem(h["first"], h["n_lines"])
-                f.write(json.dumps({"model": run, **h, "seed": seed_base + i, "second": second,
+                f.write(json.dumps({"model": run, **h, "seed": base + i, "second": second,
                                     "form_kept": form_kept(h["first"], second)}, ensure_ascii=False) + "\n")
             print("done", run)
 
@@ -77,7 +80,9 @@ def main():
         print(len(heads), "heads:", {f: sum(h["form"] == f for h in heads) for f in FORMS})
         return
     heads = json.loads((OUT / "heads.json").read_text(encoding="utf-8"))
-    write_continuations(args.models, heads, OUT / "continuations.jsonl")
+    bases = {m: SEED_BASE + 1000 * k for k, m in enumerate(args.models)}     # a0-50k 5000, a2-50k 6000, v2-60k 7000
+    write_continuations(args.models, heads, OUT / "continuations.jsonl", seed_bases=bases)
+    print("seed bases:", bases)
 
 
 if __name__ == "__main__":
