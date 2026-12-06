@@ -9,6 +9,10 @@ Usage (from the repo root):
     (model k in --models gets seed base 5000 + 1000k: a separate seed per model)
     .venv/bin/python -m judge.xuxie write --replicate 2                     -> judge/xuxie/continuations_r2.jsonl
     (replicate r adds 10000(r-1) to every base: a new draw for every model, no seed reused)
+Final round (test split):
+    .venv/bin/python -m judge.xuxie heads --split test --n 40 --out DIR      -> DIR/heads.json
+    .venv/bin/python -m judge.xuxie write --plan models.json --draws 3 --out DIR -> DIR/continuations.jsonl
+    (models.json = {model: [checkpoint, ...]}: one checkpoint, or one per draw = one per training seed)
 """
 import argparse
 import json
@@ -25,6 +29,7 @@ OUT = Path("judge/xuxie")
 FORMS = {"七绝": 18, "七律": 15, "五律": 13, "五绝": 4}        # 50 heads in the training mix (12-04)
 SHAPE = {(4, 7): "七绝", (8, 7): "七律", (8, 5): "五律", (4, 5): "五绝"}
 SEED_BASE = 5000
+FINAL_BASE = 100000          # final round: base = 100000·draw + 1000·k, far from R1-R3 (5000-27049)
 
 
 def form_of(p):
@@ -61,6 +66,42 @@ def replicate_path(replicate=1):
     return OUT / ("continuations.jsonl" if replicate == 1 else f"continuations_r{replicate}.jsonl")
 
 
+def scale_counts(n, counts=FORMS):
+    """The training mix of forms scaled to n heads (largest remainder; ties go to the form listed first)."""
+    exact = {f: c * n / sum(counts.values()) for f, c in counts.items()}
+    out = {f: int(x) for f, x in exact.items()}
+    for f in sorted(exact, key=lambda f: -(exact[f] - out[f]))[:n - sum(out.values())]:
+        out[f] += 1
+    return out
+
+
+def draw_plan(models, n_draws=3):
+    """models = {name: [checkpoint, ...]} -> one entry per (model, draw). Draw d uses checkpoint d when the model has
+    one per draw (= one per training seed), else its single checkpoint with a new sampling seed."""
+    plan = []
+    for k, (name, ckpts) in enumerate(models.items()):
+        if len(ckpts) not in (1, n_draws):
+            raise ValueError(f"{name}: {len(ckpts)} checkpoints, need 1 or {n_draws}")
+        for d in range(1, n_draws + 1):
+            plan.append({"model": name, "draw": d, "ckpt": ckpts[d - 1] if len(ckpts) == n_draws else ckpts[0],
+                         "seed_base": FINAL_BASE * d + 1000 * k})
+    return plan
+
+
+def write_plan(plan, heads, path, load=Sampler.from_checkpoint):
+    """One second half per (model, draw, head); head i gets the entry's seed base + i."""
+    with open(path, "w", encoding="utf-8") as f:
+        for p in plan:
+            sampler = load(p["ckpt"])
+            for i, h in enumerate(heads):
+                torch.manual_seed(p["seed_base"] + i)
+                second = sampler.continue_poem(h["first"], h["n_lines"])
+                f.write(json.dumps({"model": p["model"], "draw": p["draw"], "ckpt": p["ckpt"], **h,
+                                    "seed": p["seed_base"] + i, "second": second,
+                                    "form_kept": form_kept(h["first"], second)}, ensure_ascii=False) + "\n")
+            print("done", p["model"], "draw", p["draw"])
+
+
 def write_continuations(models, heads, path, load=lambda run: Sampler.from_checkpoint(f"checkpoints/{run}/ckpt.pt"),
                         seed_base=SEED_BASE, seed_bases=None):
     """One second half per (model, head). Head i gets seed base + i, base = seed_bases[model] if given, else seed_base.
@@ -82,16 +123,27 @@ def main():
     ap.add_argument("step", choices=("heads", "write"))
     ap.add_argument("--models", nargs="+", default=["a0-50k", "a2-50k", "v2-60k"])
     ap.add_argument("--replicate", type=int, default=1, help="1 = the original draw; 2, 3, ... = new seeds")
+    ap.add_argument("--split", choices=("val", "test"), default="val", help="test = only for the final round")
+    ap.add_argument("--n", type=int, default=50, help="number of heads (the training mix of forms, scaled)")
+    ap.add_argument("--plan", help="final round: JSON {model: [checkpoint, ...]}")
+    ap.add_argument("--draws", type=int, default=3)
+    ap.add_argument("--out", default=str(OUT))
     args = ap.parse_args()
-    OUT.mkdir(parents=True, exist_ok=True)
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
     if args.step == "heads":
         known = set.intersection(*(set(CharTokenizer.load(v).chars)
                                    for v in ("data/vocab.json", "data/vocab_v2.json", "data/vocab_v3.json")))
-        heads = pick_heads(load_split()[1], known)
-        (OUT / "heads.json").write_text(json.dumps(heads, ensure_ascii=False, indent=1), encoding="utf-8")
-        print(len(heads), "heads:", {f: sum(h["form"] == f for h in heads) for f in FORMS})
+        poems = load_split()[("val", "test").index(args.split) + 1]
+        heads = pick_heads(poems, known, counts=scale_counts(args.n))
+        (out / "heads.json").write_text(json.dumps(heads, ensure_ascii=False, indent=1), encoding="utf-8")
+        print(len(heads), args.split, "heads:", {f: sum(h["form"] == f for h in heads) for f in FORMS})
         return
-    heads = json.loads((OUT / "heads.json").read_text(encoding="utf-8"))
+    heads = json.loads((out / "heads.json").read_text(encoding="utf-8"))
+    if args.plan:
+        plan = draw_plan(json.loads(Path(args.plan).read_text(encoding="utf-8")), args.draws)
+        write_plan(plan, heads, out / "continuations.jsonl")
+        return
     bases = replicate_bases(args.models, args.replicate)                     # r1: a0-50k 5000, a2-50k 6000, v2-60k 7000
     write_continuations(args.models, heads, replicate_path(args.replicate), seed_bases=bases)
     print("seed bases:", bases)

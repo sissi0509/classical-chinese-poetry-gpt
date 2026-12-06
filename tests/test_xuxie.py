@@ -125,3 +125,53 @@ def test_new_replicates_never_reuse_a_seed():
     assert len(seeds) == len(set(seeds))                            # no model shares a draw with another model or replicate
     assert replicate_bases(models, 2) == {"a0-50k": 15000, "a2-50k": 16000, "v2-60k": 17000}
     assert replicate_path(2).name == "continuations_r2.jsonl"
+
+
+# --- final test round (12-05): test heads, a model plan with checkpoints per draw
+
+def test_counts_scale_to_any_number_of_heads_in_the_training_mix():
+    from judge.xuxie import scale_counts
+    c = scale_counts(40)
+    assert sum(c.values()) == 40 and set(c) == set(FORMS)
+    assert all(abs(c[f] - FORMS[f] * 40 / 50) < 1 for f in FORMS)
+    assert scale_counts(50) == FORMS
+
+
+def test_draw_k_uses_seed_ks_checkpoint_when_there_are_enough():
+    from judge.xuxie import draw_plan
+    plan = draw_plan({"a": ["a/1.pt", "a/2.pt", "a/3.pt"], "b": ["b/1.pt"]}, n_draws=3)
+    a = [p for p in plan if p["model"] == "a"]
+    b = [p for p in plan if p["model"] == "b"]
+    assert [p["ckpt"] for p in a] == ["a/1.pt", "a/2.pt", "a/3.pt"]
+    assert [p["ckpt"] for p in b] == ["b/1.pt"] * 3                  # one checkpoint: 3 sampling draws
+    assert [p["draw"] for p in a] == [1, 2, 3]
+
+
+def test_draw_plan_refuses_a_wrong_number_of_checkpoints():
+    import pytest
+    from judge.xuxie import draw_plan
+    with pytest.raises(ValueError):
+        draw_plan({"a": ["1.pt", "2.pt"]}, n_draws=3)
+
+
+def test_final_seeds_are_unique_and_away_from_the_earlier_rounds():
+    from judge.xuxie import draw_plan
+    plan = draw_plan({f"m{k}": ["x.pt"] for k in range(28)}, n_draws=3)
+    seeds = [p["seed_base"] + i for p in plan for i in range(40)]
+    assert len(seeds) == len(set(seeds))
+    assert min(seeds) >= 100000                                      # R1-R3 used 5000-27049
+
+
+def test_write_plan_writes_one_row_per_model_draw_head(tmp_path):
+    from judge.xuxie import draw_plan, write_plan
+    heads = [{"id": "X01", "form": "七绝", "n_lines": 2, "first": "春夏秋冬山水月，风花云雨日天人。", "real": "x"},
+             {"id": "X02", "form": "七绝", "n_lines": 2, "first": "山水月风花云雨，日天人春夏秋冬。", "real": "y"}]
+    plan = draw_plan({"a": ["a.pt"], "b": ["b1.pt", "b2.pt"]}, n_draws=2)
+    path = tmp_path / "c.jsonl"
+    write_plan(plan, heads, path, load=tiny_sampler)
+    rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+    assert len(rows) == 2 * 2 * 2
+    assert {(r["model"], r["draw"], r["id"]) for r in rows} == {(m, d, h) for m in "ab" for d in (1, 2)
+                                                               for h in ("X01", "X02")}
+    assert {r["ckpt"] for r in rows if r["model"] == "b"} == {"b1.pt", "b2.pt"}
+    assert len({r["seed"] for r in rows}) == len(rows)
