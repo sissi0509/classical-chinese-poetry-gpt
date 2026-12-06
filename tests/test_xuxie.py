@@ -110,3 +110,18 @@ def test_each_model_can_get_its_own_seed_base(tmp_path):
     a, b = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
     assert (a["seed"], b["seed"]) == (5000, 6000)
     assert a["second"] != b["second"]                   # same weights, other seed -> another poem
+
+
+def test_replicate_1_keeps_the_original_seed_bases():
+    from judge.xuxie import replicate_bases, replicate_path
+    assert replicate_bases(["a0-50k", "a2-50k", "v2-60k"], 1) == {"a0-50k": 5000, "a2-50k": 6000, "v2-60k": 7000}
+    assert replicate_path(1).name == "continuations.jsonl"          # the file already judged and ranked by people
+
+
+def test_new_replicates_never_reuse_a_seed():
+    from judge.xuxie import replicate_bases, replicate_path
+    models, n_heads = ["a0-50k", "a2-50k", "v2-60k"], 50
+    seeds = [b + i for r in (1, 2, 3) for b in replicate_bases(models, r).values() for i in range(n_heads)]
+    assert len(seeds) == len(set(seeds))                            # no model shares a draw with another model or replicate
+    assert replicate_bases(models, 2) == {"a0-50k": 15000, "a2-50k": 16000, "v2-60k": 17000}
+    assert replicate_path(2).name == "continuations_r2.jsonl"

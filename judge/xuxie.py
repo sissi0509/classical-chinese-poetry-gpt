@@ -7,6 +7,8 @@ Usage (from the repo root):
     .venv/bin/python -m judge.xuxie heads                                   -> judge/xuxie/heads.json
     .venv/bin/python -m judge.xuxie write --models a0-50k a2-50k v2-60k     -> judge/xuxie/continuations.jsonl
     (model k in --models gets seed base 5000 + 1000k: a separate seed per model)
+    .venv/bin/python -m judge.xuxie write --replicate 2                     -> judge/xuxie/continuations_r2.jsonl
+    (replicate r adds 10000(r-1) to every base: a new draw for every model, no seed reused)
 """
 import argparse
 import json
@@ -50,6 +52,15 @@ def form_kept(first, second):
     return bool(a and b) and len(a) == len(b) and {len(x) for x in a + b} == {len(a[0])}
 
 
+def replicate_bases(models, replicate=1):
+    """Seed base per model for one replicate: 5000 + 1000k + 10000(r-1). Replicate 1 = the original draw."""
+    return {m: SEED_BASE + 1000 * k + 10000 * (replicate - 1) for k, m in enumerate(models)}
+
+
+def replicate_path(replicate=1):
+    return OUT / ("continuations.jsonl" if replicate == 1 else f"continuations_r{replicate}.jsonl")
+
+
 def write_continuations(models, heads, path, load=lambda run: Sampler.from_checkpoint(f"checkpoints/{run}/ckpt.pt"),
                         seed_base=SEED_BASE, seed_bases=None):
     """One second half per (model, head). Head i gets seed base + i, base = seed_bases[model] if given, else seed_base.
@@ -70,6 +81,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("step", choices=("heads", "write"))
     ap.add_argument("--models", nargs="+", default=["a0-50k", "a2-50k", "v2-60k"])
+    ap.add_argument("--replicate", type=int, default=1, help="1 = the original draw; 2, 3, ... = new seeds")
     args = ap.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
     if args.step == "heads":
@@ -80,8 +92,8 @@ def main():
         print(len(heads), "heads:", {f: sum(h["form"] == f for h in heads) for f in FORMS})
         return
     heads = json.loads((OUT / "heads.json").read_text(encoding="utf-8"))
-    bases = {m: SEED_BASE + 1000 * k for k, m in enumerate(args.models)}     # a0-50k 5000, a2-50k 6000, v2-60k 7000
-    write_continuations(args.models, heads, OUT / "continuations.jsonl", seed_bases=bases)
+    bases = replicate_bases(args.models, args.replicate)                     # r1: a0-50k 5000, a2-50k 6000, v2-60k 7000
+    write_continuations(args.models, heads, replicate_path(args.replicate), seed_bases=bases)
     print("seed bases:", bases)
 
 
